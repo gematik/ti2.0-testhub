@@ -6,14 +6,29 @@
 
 ### Changes
 
-- TESTHUB-315: Update Zeta-Guard to 1.3.7
-- TESTHUB-298: Testhub Doctor 1.0.1 - Enhance SMC-B check
-- TESTHUB-316: Testhub Doctor 1.0.1 - add version info, update deps
+- LIANA-105: remove card-terminal-client-simservice; cards are provided by LIANA (Konnektor simulator, `gematik1/liana:0.7.38`)
+- TESTHUB-297: vsdm-client reads eGK and SMC-B through a Konnektor (LIANA's `konnektor-client`) and logs in to ZETA with the SMC-B via ExternalAuthenticate; it no longer needs an SMC-B p12
+- TESTHUB-297: vsdm-client PoPP token type configurable via `POPP_TOKEN_TYPE` (default `CONTACT_VIRTUAL`); the `*-rise.env` files use `CONTACT_CONNECTOR`, so popp-client reads the eGK in `KT-02` through LIANA instead of the card image
+- TESTHUB-297: TK eGK card image: logical end of file of the certificate EFs matches the certificate length (LIANA honours it)
+- TESTHUB-301: vsdm-test-suite calls vsdm-client with query virtualCard to define eGK card image path and name
+- TESTHUB-319: LIANA 0.7.44 (image and `konnektor-client`); card APDUs no longer go to the Tiger log (`liana.trace.channels.kt: false`), `LIANA_TRACE_CHANNELS_KT=true` turns them on
+- TESTHUB-319: LIANA runs natively on arm64 (multi-arch image since 0.7.43); `LIANA_PLATFORM` is gone
+- TESTHUB-232: Update PoPP components to 2.11.0
+- TESTHUB-325: user manual "Use LIANA as Konnektor" for a PS on the host (`backend-only` plus `liana`, `infra/docker/liana/ps-host.env`); LIANA's HTTPS port is mapped to `PORT_LIANA_TLS` (8453); an empty `LIANA_TRACE_PUSH_URL` switches the trace push off
+
+### Breaking Changes
+
+- vsdm-client: endpoint `/client/config/terminal` (PUT/GET) removed; the card terminal is set via `VSDM_CARD_TERMINAL_ID` (default `KT-02`)
+- vsdm-client: the eGK is in slot 2 of `KT-02`, slot 1 holds the SMC-B; requests without a `poppToken` header need `egkSlotId=2`. `terminalId` is only logged
+- vsdm-client: the SMC-B is selected by `VSDM_SMCB_ICCSN` if set, otherwise the one in `VSDM_CARD_TERMINAL_ID`; `ZETASDK_SMCB_*` and the `SMCB_FILE` mount of the vsdm-client are gone
 
 ## Release 3.26.0
 
 ### Changes
 
+- TESTHUB-315: Update Zeta-Guard to 1.3.7
+- TESTHUB-298: Testhub Doctor 1.0.1 - Enhance SMC-B check
+- TESTHUB-316: Testhub Doctor 1.0.1 - add version info, update deps´
 - TESTHUB-310: Update Nginx to 1.31.9 to fix nginx2root CVEs
 
 ## Release 3.25.0
@@ -519,9 +534,9 @@ Docker Compose now supports profiles for different startup configurations:
 Example usage:
 
 ```bash
-docker compose -f infra/docker/compose-local.yaml --profile full up -d          # full stack
-docker compose -f infra/docker/compose-local.yaml --profile perf up -d          # performance testing
-docker compose -f infra/docker/compose-local.yaml --profile backend-only up -d  # backend only
+docker compose -f infra/docker/compose-local.yaml --profile full up -d --wait          # full stack
+docker compose -f infra/docker/compose-local.yaml --profile perf up -d --wait          # performance testing
+docker compose -f infra/docker/compose-local.yaml --profile backend-only up -d --wait  # backend only
 ```
 
 ### Changes
@@ -563,13 +578,13 @@ The Bash script files in `doc/bin/` have been removed. Use regular commands as d
 - `docker-compose-local-restart.sh` can be replaced with
   ```bash
   docker compose -f ./infra/docker/compose-local.yaml down -v
-  docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --remove-orphans
+  docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --wait --remove-orphans
   ```
 - `test-with-compose-local-rebuild.sh` can be replaced with
   ```bash
   ./mvnw clean install -Pdocker -DskipTests
   docker compose -f ./infra/docker/compose-local.yaml down -v
-  docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --remove-orphans
+  docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --wait --remove-orphans
   ./mvnw -pl test/vsdm-testsuite/ -Dit.test="Vsdm*IT" -Dskip.inttests=false verify
   ```
 

@@ -26,10 +26,11 @@ package de.gematik.ti20.vsdm.test.e2e.steps;
 
 import static de.gematik.test.tiger.common.config.TigerGlobalConfiguration.resolvePlaceholders;
 
-import de.gematik.ti20.vsdm.test.e2e.abilities.CallCardClient;
 import de.gematik.ti20.vsdm.test.e2e.abilities.CallPoppClient;
 import de.gematik.ti20.vsdm.test.e2e.abilities.CallPoppTokenGenerator;
 import de.gematik.ti20.vsdm.test.e2e.abilities.CallVsdmClient;
+import de.gematik.ti20.vsdm.test.e2e.abilities.UseLianaTerminal;
+import de.gematik.ti20.vsdm.test.util.LianaTerminal;
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
 import net.serenitybdd.screenplay.actors.OnStage;
@@ -48,7 +49,8 @@ public class BaseHooks {
     // -Dports.<name>=... uebersteuern.
     OnStage.theActorCalled("Primärsystem")
         .can(CallPoppTokenGenerator.at(resolvePlaceholders("${vsdm.server.poppTokenGeneratorUrl}")))
-        .can(CallCardClient.at(resolvePlaceholders("${vsdm.server.cardTerminalUrl}")))
+        // Kartenterminal in LIANA, Konfiguration aus tiger/liana.yaml (liana.*)
+        .can(UseLianaTerminal.with(LianaTerminal.fromTigerConfig()))
         .can(CallPoppClient.at(resolvePlaceholders("${vsdm.server.poppClientUrl}")))
         .can(CallVsdmClient.at(resolvePlaceholders("${vsdm.server.clientUrl}")));
   }

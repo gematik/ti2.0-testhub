@@ -62,6 +62,9 @@ public class EgkCardInfo {
   @JsonProperty("validUntil")
   private String validUntil;
 
+  @JsonProperty("cardImageName")
+  private String cardImageName;
+
   @JsonCreator
   public EgkCardInfo(
       @JsonProperty("kvnr") String kvnr,
@@ -72,7 +75,8 @@ public class EgkCardInfo {
       @JsonProperty("dateOfBirth") String dateOfBirth,
       @JsonProperty("insuranceName") String insuranceName,
       @JsonProperty("cardType") String cardType,
-      @JsonProperty("validUntil") String validUntil) {
+      @JsonProperty("validUntil") String validUntil,
+      @JsonProperty("cardImageName") String cardImageName) {
     this.kvnr = kvnr;
     this.iknr = iknr;
     this.patientName = patientName;
@@ -82,5 +86,6 @@ public class EgkCardInfo {
     this.insuranceName = insuranceName;
     this.cardType = cardType;
     this.validUntil = validUntil;
+    this.cardImageName = cardImageName;
   }
 }

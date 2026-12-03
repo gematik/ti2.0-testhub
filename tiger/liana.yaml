@@ -1,0 +1,26 @@
+# ============================================================================
+#  LIANA (Konnektor-Simulator) fuer die Testsuites
+# ============================================================================
+#  LIANA ist der Konnektor des Testhubs (Service liana in
+#  infra/docker/compose-local.yaml, infra/docker/liana/README.md). Die Suites
+#  stecken Karten ueber die Admin-API und lesen Kartendaten ueber die
+#  Konnektor-Schnittstelle (konnektor-client von LIANA), wie der vsdm-client.
+#
+#  Terminals und Arbeitsplaetze (infra/docker/liana/application.yaml):
+#     W1: KT-01  PoPP (popp-client)
+#     W2: KT-02  vsdm-client und Testsuites (Slot 1 SMC-B, Slot 2 eGK)
+#         KT-03  Policy-SMC-B ...180834 (VSDM_SMCB_ICCSN)
+# ============================================================================
+liana:
+  # Admin-API (Karten stecken und ziehen), Host-Port PORT_LIANA_ADMIN
+  adminUrl: "http://${ports.host}:${ports.lianaAdminPort}"
+  # Konnektor-Schnittstelle direkt, ohne Tiger-Proxy, Host-Port PORT_LIANA
+  connectorUrl: "http://${ports.host}:${ports.lianaPort}"
+  cardTerminalId: KT-02
+  # test/vsdm-testsuite/src/test/resources im LIANA-Container; Karten werden mit
+  # absolutem Pfad gesteckt (am Index von liana.card-images vorbei)
+  cardImageRoot: /opt/liana/testhub-resources
+  context:
+    mandantId: M1
+    clientSystemId: C1
+    workplaceId: W2

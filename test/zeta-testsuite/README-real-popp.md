@@ -692,7 +692,7 @@ Vor dem Start müssen folgende Voraussetzungen erfüllt sein:
 
 ```bash
 cd infra/docker
-docker compose -f compose-local.yaml --profile full up -d
+docker compose -f compose-local.yaml --profile full up -d --wait
 ```
 
 Benötigte Services:
@@ -766,5 +766,5 @@ Anschließend die Docker-Services neu starten:
 ```bash
 cd infra/docker
 docker compose -f compose-local.yaml --profile full down
-docker compose -f compose-local.yaml --profile full up -d
+docker compose -f compose-local.yaml --profile full up -d --wait
 ```

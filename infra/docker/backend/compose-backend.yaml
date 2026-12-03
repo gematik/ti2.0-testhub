@@ -9,9 +9,8 @@ include:
 services:
   otel-collector:
     container_name: otel-collector
-    image: otel/opentelemetry-collector-contrib
+    image: otel/opentelemetry-collector-contrib:0.166.0
     pull_policy: if_not_present
-    platform: linux/amd64
     profiles: [ "full", "backend-only", "ps-only" ]
     command: [ "--config=/etc/otel-collector-config.yaml" ]
     env_file:
@@ -29,9 +28,8 @@ services:
 
   prometheus:
     container_name: prometheus
-    image: prom/prometheus
+    image: prom/prometheus:v3.16.0
     pull_policy: if_not_present
-    platform: linux/amd64
     profiles: [ "full", "backend-only", "ps-only" ]
     command:
       - '--config.file=/etc/prometheus/config.yaml'
@@ -49,9 +47,8 @@ services:
 
   grafana:
     container_name: grafana
-    image: grafana/grafana
+    image: grafana/grafana:13.3.2
     pull_policy: if_not_present
-    platform: linux/amd64
     profiles: [ "full", "backend-only" ]
     env_file:
       - path: ../.env

@@ -36,11 +36,11 @@ Funktionalität: Abfrage der Versichertenstammdaten vom Fachdienst VSDM 2.0
     Und das Primärsystem speichert die Prüfziffer in seiner lokalen Datenbank
     Und das Primärsystem speichert das E-Tag in seiner lokalen Datenbank
 
-    Beispiele:
+    Beispiele: Erster Mandant
       | Smcb-Slot | Egk-Slot | Egk-Image | Http-Code |
       | 1         | 2        | 1         | 304       |
 
     @MULTI
-    Beispiele:
+    Beispiele: Zweiter Mandant
       | Smcb-Slot | Egk-Slot | Egk-Image | Http-Code |
       | 1         | 2        | 2         | 304       |

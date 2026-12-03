@@ -24,17 +24,17 @@
  */
 package de.gematik.zeta.steps;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mockStatic;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import de.gematik.test.tiger.common.config.TigerGlobalConfiguration;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -42,50 +42,53 @@ import org.springframework.web.client.RestTemplate;
 
 class CardTerminalStepsTest {
 
-  @TempDir Path directory;
+  private static final String SLOT_URL =
+      "http://docker.internal:29090/admin/terminals/KT-02/slots/";
 
   @Test
-  void provisionsClientAndCardTerminalOnConfiguredDockerHost() throws IOException {
+  void insertsCardImagesViaLianaAdminApiOnConfiguredDockerHost() {
     var steps = new CardTerminalSteps();
     var restTemplate = (RestTemplate) ReflectionTestUtils.getField(steps, "restTemplate");
     var server = MockRestServiceServer.createServer(restTemplate);
-    String clientUrl = "http://docker.internal:26100";
-    String terminalUrl = "http://docker.internal:26200";
     server
-        .expect(requestTo(clientUrl + "/client/config/terminal"))
+        .expect(requestTo(SLOT_URL + "1"))
         .andExpect(method(HttpMethod.PUT))
+        .andExpect(content().json("{\"image\":\"smcb_private\"}"))
         .andRespond(withSuccess());
     server
-        .expect(requestTo(terminalUrl + "/slots/1"))
-        .andExpect(method(HttpMethod.DELETE))
-        .andRespond(withSuccess());
-    server
-        .expect(requestTo(terminalUrl + "/slots/1"))
+        .expect(requestTo(SLOT_URL + "2"))
         .andExpect(method(HttpMethod.PUT))
+        .andExpect(
+            content().json("{\"image\":\"/opt/liana/testhub-resources/data/cards/egk.xml\"}"))
         .andRespond(withSuccess());
-    Files.writeString(directory.resolve("card.xml"), "<card/>");
 
     try (var configuration = mockStatic(TigerGlobalConfiguration.class)) {
       configuration
-          .when(
-              () ->
-                  TigerGlobalConfiguration.resolvePlaceholders(
-                      "http://${ports.host}:${ports.vsdmClientPort}"))
-          .thenReturn(clientUrl);
-      configuration
-          .when(
-              () ->
-                  TigerGlobalConfiguration.resolvePlaceholders(
-                      "http://${ports.host}:${ports.cardTerminalPort}"))
-          .thenReturn(terminalUrl);
-      configuration
-          .when(() -> TigerGlobalConfiguration.resolvePlaceholders("${tiger.rootFolder|.}"))
-          .thenReturn(directory.toString());
+          .when(() -> TigerGlobalConfiguration.resolvePlaceholders(anyString()))
+          .thenAnswer(
+              call ->
+                  call.<String>getArgument(0)
+                      .replace(
+                          "${liana.adminUrl}/admin/terminals/${liana.cardTerminalId}",
+                          "http://docker.internal:29090/admin/terminals/KT-02")
+                      .replace("${liana.cardImageRoot}", "/opt/liana/testhub-resources"));
 
-      steps.configureTerminalAtVsdmClient("ws://card-terminal-client");
-      steps.loadCardInSlot("card.xml", 1);
+      steps.loadCardInSlot("smcb_private", 1);
+      steps.loadCardInSlot("test/vsdm-testsuite/src/test/resources/data/cards/egk.xml", 2);
 
       server.verify();
     }
+  }
+
+  @Test
+  void rejectsImagesOutsideTheCardImageRoot() {
+    assertThatThrownBy(() -> CardTerminalSteps.lianaImagePath("infra/docker/card.xml"))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining(CardTerminalSteps.CARD_IMAGE_DIR);
+  }
+
+  @Test
+  void passesIndexedImageNamesThrough() {
+    assertThat(CardTerminalSteps.lianaImagePath("smcb_private")).isEqualTo("smcb_private");
   }
 }

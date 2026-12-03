@@ -22,9 +22,8 @@ Funktionalität: Abfrage der Versichertenstammdaten vom Fachdienst VSDM 2.0 unte
   in die Berechnung einfließen. Der Parameter 'Max-Answer-Time' definiert die maximal erlaubte Antwortzeit in der
   Einheit Millisekunden.
 
-  Die Hintergrundlast kann durch die Gatling-Simulation 'VsdmLoadSimulation' erzeugt werden, welche in Abhängigkeit
-  von der Systemvariablen 'randomReadVsd' einen linearen oder nicht-linearen Lastverlauf simuliert. Ohne Angabe der
-  Systemvariablen simuliert Gatling eine lineare Lastsimulation.
+  Die Hintergrundlast wird durch einen externen Lastgenerator erzeugt. Die Lastkurve kann je nach
+  Testkonfiguration linear oder nicht-linear verlaufen.
 
     Angenommen das Primärsystem in der LEI verwendet ein korrekt konfiguriertes Terminal
     Angenommen das Primärsystem in der LEI verwendet eine SMC-B im Slot <Smcb-Slot>
@@ -36,4 +35,4 @@ Funktionalität: Abfrage der Versichertenstammdaten vom Fachdienst VSDM 2.0 unte
 
     Beispiele:
       | Smcb-Slot | Egk-Slot | Calls-Per-Sec | Number-Calls | Max-Answer-Time |
-      | 2005      | 2006     | 100           | 100          | 1000            |
+      | 1         | 2        | 100           | 100          | 1000            |

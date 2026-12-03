@@ -29,8 +29,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.gematik.test.tiger.common.config.TigerGlobalConfiguration;
 import io.cucumber.java.de.Gegebensei;
 import io.cucumber.java.en.Given;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpEntity;
@@ -40,92 +38,62 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestTemplate;
 
-/** Cucumber steps for provisioning the card terminal simulator with card images (eGK, SMC-B). */
+/**
+ * Cucumber steps for provisioning card images (eGK, SMC-B) in LIANA, the Konnektor simulator the
+ * VSDM client reads its cards from. Cards are inserted into the terminal {@code
+ * ${liana.cardTerminalId}} via the LIANA admin API; LIANA reads the image from its container path
+ * {@code ${liana.cardImageRoot}}, which mirrors {@value #CARD_IMAGE_DIR}.
+ */
 @Slf4j
 public class CardTerminalSteps {
 
+  /** Directory (relative to {@code tiger.rootFolder}) that LIANA mounts as card image root. */
+  static final String CARD_IMAGE_DIR = "test/vsdm-testsuite/src/test/resources";
+
   private final RestTemplate restTemplate = new RestTemplate();
-
-  @Gegebensei("das Kartenterminal {tigerResolvedString} ist am VSDM-Client konfiguriert")
-  @Given("card terminal {tigerResolvedString} is configured at the VSDM client")
-  public void configureTerminalAtVsdmClient(String terminalUrl) {
-    String vsdmClientUrl =
-        TigerGlobalConfiguration.resolvePlaceholders(
-            "http://${ports.host}:${ports.vsdmClientPort}");
-
-    String terminalConfig =
-        "[{\"name\":\"Terminal-0\",\"type\":\"SIMSVC\",\"url\":\"%s\"}]".formatted(terminalUrl);
-
-    HttpHeaders headers = new HttpHeaders();
-    headers.setContentType(MediaType.APPLICATION_JSON);
-    HttpEntity<String> request = new HttpEntity<>(terminalConfig, headers);
-
-    String url = vsdmClientUrl + "/client/config/terminal";
-    log.info("Configuring terminal at VSDM client: {} -> {}", url, terminalConfig);
-    ResponseEntity<String> response =
-        restTemplate.exchange(url, HttpMethod.PUT, request, String.class);
-
-    assertThat(response.getStatusCode().is2xxSuccessful())
-        .as("Terminal configuration should succeed (status=%s)", response.getStatusCode())
-        .isTrue();
-    log.info("Terminal configured (status={})", response.getStatusCode());
-
-    // Give the VSDM client time to establish the WebSocket connection to the card terminal
-    try {
-      Thread.sleep(2000);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-    }
-  }
 
   @Gegebensei("die Karte {string} ist in Slot {int} des Kartenterminals geladen")
   @Given("card {string} is loaded in slot {int} of the card terminal")
   public void loadCardInSlot(String cardImagePath, int slotId) {
-    String cardTerminalUrl =
+    String slotUrl =
         TigerGlobalConfiguration.resolvePlaceholders(
-            "http://${ports.host}:${ports.cardTerminalPort}");
-
-    // Remove any existing card from the slot first (ignore 404 if empty)
-    String slotUrl = cardTerminalUrl + "/slots/" + slotId;
-    try {
-      restTemplate.delete(slotUrl);
-      log.info("Removed existing card from slot {}", slotId);
-    } catch (Exception e) {
-      log.debug("No card to remove from slot {} ({})", slotId, e.getMessage());
-    }
-
-    // Resolve path relative to project root (tiger.rootFolder)
-    String rootFolder = TigerGlobalConfiguration.resolvePlaceholders("${tiger.rootFolder|.}");
-    Path resolvedPath = Path.of(rootFolder).resolve(cardImagePath).normalize();
-    String cardImageContent = loadFile(resolvedPath);
+            "${liana.adminUrl}/admin/terminals/${liana.cardTerminalId}/slots/" + slotId);
+    String image = lianaImagePath(cardImagePath);
 
     HttpHeaders headers = new HttpHeaders();
-    if (cardImagePath.endsWith(".json")) {
-      headers.setContentType(MediaType.APPLICATION_JSON);
-    } else {
-      headers.setContentType(MediaType.APPLICATION_XML);
-    }
+    headers.setContentType(MediaType.APPLICATION_JSON);
+    HttpEntity<String> request = new HttpEntity<>("{\"image\":\"%s\"}".formatted(image), headers);
 
-    HttpEntity<String> request = new HttpEntity<>(cardImageContent, headers);
-    String url = cardTerminalUrl + "/slots/" + slotId;
-
-    log.info("Loading card image '{}' into slot {} at {}", resolvedPath, slotId, url);
+    log.info("Inserting card image '{}' into slot {} at {}", image, slotId, slotUrl);
     ResponseEntity<String> response =
-        restTemplate.exchange(url, HttpMethod.PUT, request, String.class);
+        restTemplate.exchange(slotUrl, HttpMethod.PUT, request, String.class);
 
     assertThat(response.getStatusCode().is2xxSuccessful())
         .as(
-            "Card image '%s' should be loaded into slot %d (status=%s, body=%s)",
-            resolvedPath, slotId, response.getStatusCode(), response.getBody())
+            "Card image '%s' should be inserted into slot %d (status=%s, body=%s)",
+            image, slotId, response.getStatusCode(), response.getBody())
         .isTrue();
-    log.info("Card loaded in slot {} (status={})", slotId, response.getStatusCode());
+    log.info("Card inserted in slot {} (status={})", slotId, response.getStatusCode());
   }
 
-  private String loadFile(Path path) {
-    try {
-      return Files.readString(path, StandardCharsets.UTF_8);
-    } catch (java.io.IOException e) {
-      throw new AssertionError("Failed to read file: " + path, e);
+  /**
+   * Maps a card image path relative to the project root onto LIANA's container path. Only images
+   * below {@value #CARD_IMAGE_DIR} are visible to LIANA. A name without {@code /} selects an image
+   * LIANA has indexed itself, e.g. {@code smcb_private} (generated from {@code smcb_private.p12},
+   * LIANA-220).
+   */
+  static String lianaImagePath(String cardImagePath) {
+    if (!cardImagePath.contains("/")) {
+      return cardImagePath;
     }
+    Path relative = Path.of(cardImagePath).normalize();
+    Path root = Path.of(CARD_IMAGE_DIR);
+    if (!relative.startsWith(root) || relative.equals(root)) {
+      throw new AssertionError(
+          "Card image '%s' is not below %s; LIANA only sees images from there"
+              .formatted(cardImagePath, CARD_IMAGE_DIR));
+    }
+    String imageRoot = TigerGlobalConfiguration.resolvePlaceholders("${liana.cardImageRoot}");
+    return imageRoot + "/" + root.relativize(relative).toString().replace('\\', '/');
   }
 }

@@ -27,6 +27,7 @@ package de.gematik.ti20.vsdm.test.e2e.tasks;
 import static net.serenitybdd.screenplay.Tasks.instrumented;
 
 import de.gematik.ti20.vsdm.test.e2e.abilities.CallVsdmClient;
+import de.gematik.ti20.vsdm.test.e2e.models.EgkCardInfo;
 import io.restassured.response.Response;
 import net.serenitybdd.screenplay.Actor;
 import net.serenitybdd.screenplay.Task;
@@ -89,14 +90,14 @@ public class RequestVsdFromServer implements Task {
 
     var api = CallVsdmClient.as(actor);
 
-    Integer smcbSlot = actor.recall("smcbSlot");
     Integer egkSlot = actor.recall("egkSlot");
+    EgkCardInfo egkCardInfo = actor.recall("egkCardInfo");
 
     var request =
         api.request()
             .queryParam("terminalId", "0")
             .queryParam("isFhirXml", isFhirXml)
-            .queryParam("smcBSlotId", smcbSlot)
+            .queryParam("virtualCard", egkCardInfo.getCardImageName())
             .queryParam("egkSlotId", egkSlot)
             .queryParam("skipPoppTokenHeader", skipPoppTokenHeader);
 

@@ -11,6 +11,7 @@ tigerProxy:
     - x509
     - asl
     - asn1
+    - sicct   # Karten-APDUs, die LIANA per Traffic-Push meldet (LIANA-27)
   proxyRoutes:
     - from: /
       to: "${popp.route.to}"

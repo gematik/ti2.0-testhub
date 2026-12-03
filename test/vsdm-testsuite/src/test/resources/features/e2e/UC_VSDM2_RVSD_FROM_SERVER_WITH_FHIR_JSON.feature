@@ -30,11 +30,11 @@ Funktionalität: Abfrage der Versichertenstammdaten vom Fachdienst VSDM 2.0
     Wenn das Primärsystem die VSD mit dem Accept-Header <Accept-Header> vom VSDM Ressource Server abfragt
     Dann sendet der VSDM Ressource Server die aktualisierten VSD mit dem Content-Type <Content-Type> zum Primärsystem
 
-    Beispiele:
+    Beispiele: Erster Mandant
       | Smcb-Slot | Egk-Slot | Egk-Image | Accept-Header           | Content-Type            |
       | 1         | 2        | 1         | "application/fhir+json" | "application/fhir+json" |
 
     @MULTI
-    Beispiele:
+    Beispiele: Zweiter Mandant
       | Smcb-Slot | Egk-Slot | Egk-Image | Accept-Header           | Content-Type            |
       | 1         | 2        | 2         | "application/fhir+json" | "application/fhir+json" |

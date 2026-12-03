@@ -17,6 +17,29 @@ tigerProxy:
     - ${tiger.rootFolder|.}/infra/docker/backend/zeta/smcb-private
     - ${tiger.rootFolder|.}/infra/docker/backend/zeta/smcb
 
+# Die Clients rufen die Tests direkt ueber ihre veroeffentlichten Ports auf. Als externalUrl-Server
+# benennt Tiger diese lokalen Ports mit dem Containernamen (statt 127.0.0.1:<port>). NONE, weil die
+# PoPP-Suite auch ohne Docker-Stack laeuft und der Start dann nicht scheitern darf.
+servers:
+  vsdm-client:
+    type: externalUrl
+    source:
+      - http://${ports.host}:${ports.vsdmClientPort}
+    healthcheckUrl: NONE
+    startupTimeoutSec: 1
+  popp-client:
+    type: externalUrl
+    source:
+      - http://${ports.host}:${ports.poppClientPort}
+    healthcheckUrl: NONE
+    startupTimeoutSec: 1
+  popp-token-generator:
+    type: externalUrl
+    source:
+      - http://${ports.host}:${ports.poppTokenGeneratorPort}
+    healthcheckUrl: NONE
+    startupTimeoutSec: 1
+
 lib:
   # Der Name des Testverzeichnisses (z.B. "popp-testsuite" => "popp") wird automatisch als Profilname verwendet.
   defaultProfile: "!{ getValue('user.dir').replace(getValue('file.separator'), '/').substring(getValue('user.dir').replace(getValue('file.separator'), '/').lastIndexOf('/') + 1).replace('-testsuite','') }"
@@ -46,3 +69,4 @@ additionalConfigurationFiles:
   - filename: tiger/zeta-environments.yaml
   - filename: tiger/popp-environments.yaml
   - filename: tiger/vsdm-environments.yaml
+  - filename: tiger/liana.yaml

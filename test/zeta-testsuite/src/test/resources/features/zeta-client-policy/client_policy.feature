@@ -11,7 +11,7 @@
 Funktionalität: Client-Registrierungs-Policy und OPA-Integration (Policy-Ablehnungen und -Erlaubnis)
 
   Grundlage:
-    Gegeben sei TGR sende eine leere GET Anfrage an "${zeta.paths.client.reset}"
+    Gegeben sei TGR sende eine leere GET Anfrage an "${zeta.paths.client.status}"
     Und TGR setze lokale Variable "proxy" auf "http://${zeta_proxy_url}"
     Und TGR setze lokale Variable "tigerProxyUrl" auf "http://localhost:${tiger.tigerProxy.proxyPort}"
 
@@ -28,11 +28,9 @@ Funktionalität: Client-Registrierungs-Policy und OPA-Integration (Policy-Ablehn
   @client_registrierung @policy_ablehnungen
   Szenariogrundriss: Client-Registrierung wird wegen Client Policy abgelehnt und begründet
     # Setzt die PDP-seitige Client-Registrierung zurück (löscht DCR-Client, startet
-    # vsdm-client neu) und konfiguriert Kartenterminal/Karten erst DANACH neu, da der
-    # Neustart die bestehende WebSocket-Verbindung zum Kartenterminal invalidiert.
+    # vsdm-client neu) und steckt die Karten danach in LIANA.
     Und die ZeTA-PDP-Registrierung des VSDM-Clients ist vollständig zurückgesetzt
-    Und das Kartenterminal "ws://card-terminal-client" ist am VSDM-Client konfiguriert
-    Und die Karte "test/vsdm-testsuite/src/test/resources/private/smcb/smcbCardImage.xml" ist in Slot 1 des Kartenterminals geladen
+    Und die Karte "smcb_private" ist in Slot 1 des Kartenterminals geladen
     Und die Karte "test/vsdm-testsuite/src/test/resources/data/cards/egkCardImage.xml" ist in Slot 2 des Kartenterminals geladen
 
     # Manipulation direkt auf der Remote-TigerProxy-Admin-API registrieren (siehe Hinweis oben)
@@ -73,8 +71,7 @@ Funktionalität: Client-Registrierungs-Policy und OPA-Integration (Policy-Ablehn
     # Zeigt, dass die Deny-List-Policy (authz.rego) reale Werte nicht fälschlich
     # blockiert und die Anfrage bis zum ASL-Handshake mit dem PEP durchdringt.
     Und die ZeTA-PDP-Registrierung des VSDM-Clients ist vollständig zurückgesetzt
-    Und das Kartenterminal "ws://card-terminal-client" ist am VSDM-Client konfiguriert
-    Und die Karte "test/vsdm-testsuite/src/test/resources/private/smcb/smcbCardImage.xml" ist in Slot 1 des Kartenterminals geladen
+    Und die Karte "smcb_private" ist in Slot 1 des Kartenterminals geladen
     Und die Karte "test/vsdm-testsuite/src/test/resources/data/cards/egkCardImage.xml" ist in Slot 2 des Kartenterminals geladen
 
     # Manipulation direkt auf der Remote-TigerProxy-Admin-API registrieren (siehe Hinweis oben)

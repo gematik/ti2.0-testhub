@@ -24,11 +24,6 @@ können. Schließlich kann der Actor auch Fragen (questions) beantworten, welche
 * Tasks → API-Requests
 * Questions → API-Responses
 
-Weiterhin bietet die VSDM 2.0 Testsuite eine Lastsimulation basierend auf Gatling an. Diese Simulation kann je nach
-Konfiguration verschiedene Laststufen und Lastkurven (linear, nicht-linear) generieren. Die Konfiguration für die
-Simulation orientiert sich an den Vorgaben der gematik Performance-Spezifikation (gemSpec_Perf), d.h. die Maximallast
-beträgt 1.000 Calls/sec und die maximale Antwortzeit liegt bei 1.000 msecs.
-
 ## Docker-free Compose unit tests
 
 `ComposeTest` reads `infra/docker/compose-local.yaml` and its nested backend includes.
@@ -68,7 +63,7 @@ Docker-Container gestartet werden: (Die Befehle sollten im Projekt-Root-Verzeich
 ```
 ### Start der Docker-Container
 ```
-docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --remove-orphans
+docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --wait --remove-orphans
 ```
 
 ### Profile
@@ -102,7 +97,7 @@ aktiviert werden. Beim Profilwechsel `--remove-orphans` verwenden, damit die PEP
 entfernt werden:
 
 ```shell
-docker compose -f ./infra/docker/compose-local.yaml --profile backend-only up -d --remove-orphans
+docker compose -f ./infra/docker/compose-local.yaml --profile backend-only up -d --wait --remove-orphans
 ```
 
 
@@ -185,58 +180,18 @@ Die Lasttests können mit folgender Kommandozeile im Projekt-Root-Verzeichnis ge
 ```
 
 > [!NOTE]
-> Die Lasttests erwarten eine geeignete Hintergrundlast, welche mit der Gatling-Simulation 'VsdmBackgroundLoadSimulation'
-> erzeugt werden kann. Wenn die Umgebungsvariable 'SHOW_BACKGROUND_LOAD_DIALOG=true' gesetzt ist, wird die Ausführung der
-> Lasttests pausiert und der Anwender zum Starten der Hintergrundlast aufgefordert. D.h. die automatische wird zu einer
-> halbautomatischen Testausführung.
+> Die Lasttests erwarten eine geeignete, extern bereitgestellte Hintergrundlast. Wenn die Umgebungsvariable
+> `SHOW_BACKGROUND_LOAD_DIALOG=true` gesetzt ist, wird die Ausführung pausiert und der Anwender zum Starten der
+> Hintergrundlast aufgefordert. Damit wird die automatische zu einer halbautomatischen Testausführung.
 
 ### Konfiguration der Tiger-Tests (E2E, ERROR, PERF)
 
 Die Konfiguration der Tiger-Tests ist in der Datei "tiger.conf" hinterlegt. Hier werden die eGK-, das SMC-B-Image
-und der Parameter zur Steuerung der Dialoge für die Lasttests definiert.  Der Anwender kann auch eine eigene 
+und der Parameter zur Steuerung der Dialoge für die Hintergrundlast definiert. Der Anwender kann auch eine eigene
 Konfigurationsdatei, welche sich im Resource-Ordner befinden sollte, definieren. Die  eigene Datei muss sich jedoch 
 strukturell an der Datei "tiger.conf" orientieren. Für eine Datei mit dem Pfad "src/test/resources/my-own-tiger.conf"
 sähe der Parameter zur Angabe der Konfiguration dann wie folgt aus:
 
 ```
 -Dconfig=src/test/resources/my-own-tiger.conf
-```
-
-## Lasttest-Simulationen
-
-Die VSDM 2.0 Testsuite enthält mehrere Lasttest-Simulationen basierend auf Gatling, welche sich im Ablauf unterscheiden
-und für unterschiedliche Zwecke einsetzbar sind. Die wichtigste Simulation ist die `VsdmBackgroundLoadSimulation`, 
-welche die Hintergrundlast für die Lasttests erzeugt.
-
-### VsdmBackgroundLoadSimulation
-
-Die VsdmBackgroundLoadSimulation verwendet eine Liste vorgenerierter Popp-Token und ETag und fragt die VSD vom
-VsdmServer ab. Sie wird in Verbindung mit den Lasttests zur Generierung der Hintergrundlast eingesetzt.
-Die Simulation kann mittels Maven und folgender Kommandozeile im Projekt-Root-Verzeichnis gestartet werden:
-
-```
-./mvnw -pl test/vsdm-testsuite/ gatling:test -Dgatling.simulationClass=de.gematik.ti20.vsdm.test.load.VsdmBackgroundLoadSimulation
-```
-
-### Konfiguration der Simulationen
-
-Die Simulation wird in der Datei "simulation.conf" konfiguriert. Dort ist eine Liste von SMCBs mit der jeweiligen
-`actorId` hinterlegt. Für jede `actorId` wird mit `create_popptokens.sh` ein eigener Satz PoPP-Tokens vorab erzeugt.
-Anschließend werden mit `create_etags.sh` die zugehörigen `etags` erzeugt und die einzelnen CSV-Dateien mit `paste`
-zusammengeführt. Alternativ automatisiert `create_popptoken_etags.sh` diesen Ablauf für eine IKNR-KVNR-Datei und
-mehrere `actorIds`; Details dazu stehen in `src/test/resources/scripts/README.md`. Der manuelle Ablauf bleibt möglich:
-
-Beispiel:
-
-```
-paste -d ',' popp_tokens_tk_test_1.csv popp_tokens_tk_test_2.csv popp_tokens_tk_test_3.csv etags_tk_test.csv > popp_tokens_etags_tk_test.csv
-```
-
-> [!NOTE]
-> Der Anwender kann auch eine eigene Konfigurationsdatei, welche sich im Resource-Ordner befinden sollte, definieren. Die
-> eigene Datei muss sich jedoch strukturell an der Datei "simulation.conf" orientieren. Für eine Datei mit dem Pfad
-> "src/test/resources/my-own-simulation.conf" sähe der Parameter zur Angabe der Konfiguration dann wie folgt aus:
-
-```
--Dconfig=src/test/resources/my-own-simulation.conf
 ```

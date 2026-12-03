@@ -3,7 +3,7 @@
 # ./mvnw -pl test/zeta-testsuite clean verify -Dskip.inttests=false -Dcucumber.filter.tags='@gitti'
 #
 # VORAUSSETZUNG: TestHub im Profil "full":
-#   docker compose -f infra/docker/compose-local.yaml --profile full up -d
+#   docker compose -f infra/docker/compose-local.yaml --profile full up -d --wait
 @PRODUKT:ZT_Cluster
 @TYPE:GITTI
 Funktionalität: ZETA-GITTI

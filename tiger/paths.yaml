@@ -22,9 +22,8 @@ zeta:
     opa:
       decisionPath: /v1/data/zeta/authz/decision
     client:
-      reset: http://${ports.host}:${ports.vsdmClientPort}/client/config/terminal
       # VSD-Anfrage an VSDM Fachdienst über ZeTA Client (direkt ohne TigerProxy)
-      vsdRequest: http://${ports.host}:${ports.vsdmClientPort}/client/vsdm/vsd?terminalId=1&egkSlotId=1&smcBSlotId=1
+      vsdRequest: http://${ports.host}:${ports.vsdmClientPort}/client/vsdm/vsd?terminalId=0&egkSlotId=2&smcBSlotId=1
       vsdRequestPath: /client/vsdm/vsd
       # Status-Anfrage geht direkt zum ZeTA Client (VSDM Client) ohne TigerProxy
       status: http://${ports.host}:${ports.vsdmClientPort}/service/status

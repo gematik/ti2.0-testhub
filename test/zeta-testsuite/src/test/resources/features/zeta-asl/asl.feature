@@ -3,7 +3,7 @@
 # ./mvnw -pl test/zeta-testsuite clean verify -Dskip.inttests=false -Dcucumber.filter.tags='@asl'
 #
 # VORAUSSETZUNG: TestHub im Profil "full":
-#   docker compose -f infra/docker/compose-local.yaml --profile full up -d
+#   docker compose -f infra/docker/compose-local.yaml --profile full up -d --wait
 @PRODUKT:ZT_Cluster
 @PRODUKT:VSDM_2_FD
 @PRODUKT:Anb_FD_VSDM
@@ -13,8 +13,7 @@ Funktionalität: ASL-Handshake am ZETA-PEP – Positiv- und Negativfall
     Wenn TGR lösche aufgezeichnete Nachrichten
     Und TGR setze lokale Variable "vsdmClientUrl" auf "http://${ports.host}:${ports.vsdmClientPort}"
     Und TGR lösche alle default headers
-    Gegeben sei das Kartenterminal "ws://card-terminal-client" ist am VSDM-Client konfiguriert
-    Und die Karte "test/vsdm-testsuite/src/test/resources/private/smcb/smcbCardImage.xml" ist in Slot 1 des Kartenterminals geladen
+    Gegeben sei die Karte "smcb_private" ist in Slot 1 des Kartenterminals geladen
     Und die Karte "test/vsdm-testsuite/src/test/resources/data/cards/egkCardImage.xml" ist in Slot 2 des Kartenterminals geladen
 
   @TCID:ZETA_CONNECTIVITY_ASL_HANDSHAKE_VSDM

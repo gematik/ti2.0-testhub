@@ -11,11 +11,21 @@ curl -X GET 'http://localhost:8220/vsdm/data' \
 
 === Card Terminal Operations
 
-.Load a card
+Cards are inserted into the virtual card terminals of LIANA via its admin API
+(host port `PORT_LIANA_ADMIN`, default 9090). The image is a file name, an ICCSN
+or an absolute path in the container; `/opt/liana/testhub-resources` is
+`test/vsdm-testsuite/src/test/resources`.
+
+.Insert an eGK into slot 2 of KT-02 (the terminal of the VSDM Client)
 ----
-curl -X POST 'http://localhost:8000/card/load' \
+curl -X PUT 'http://localhost:9090/admin/terminals/KT-02/slots/2' \
     -H 'Content-Type: application/json' \
-    -d '{"cardPath": "cards/egk/valid-egk.xml"}'
+    -d '{"image": "/opt/liana/testhub-resources/data/cards/egkCardImage.xml"}'
+----
+
+.Remove it again
+----
+curl -X DELETE 'http://localhost:9090/admin/terminals/KT-02/slots/2'
 ----
 
 === Token Exchange (OAuth 2.0 RFC 8693)

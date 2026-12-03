@@ -1,0 +1,71 @@
+# LIANA (Konnektor-Simulator) als Konnektor für popp-client (W1, KT-01) und vsdm-client (W2, KT-02/KT-03).
+# Wird nach /work/config/application.yaml gemountet und überlagert die LIANA-Konfiguration Schlüssel für Schlüssel;
+# Listen werden je Index überlagert, deshalb hier vollständig. Start und Mounts: liana/README.md.
+
+# Jeder Request von popp-client im LIANA-Log (docker logs liana)
+quarkus:
+  http:
+    access-log:
+      enabled: true
+
+liana:
+  # Aufrufkontext: popp-client M1/C1/W1 (CONTEXT_*), vsdm-client und Testsuites M1/C1/W2 (VSDM_CONNECTOR_*,
+  # tiger/liana.yaml). Getrennte Arbeitsplätze, damit popp-client die Karten der VSDM-Tests nicht sieht.
+  infomodel:
+    mandants: [M1]
+    client-systems: [C1]
+    workplaces:
+      - id: W1
+        mandants: [M1]
+        client-systems: [C1]
+        terminals: [KT-01]
+      - id: W2
+        mandants: [M1]
+        client-systems: [C1]
+        terminals: [KT-02, KT-03]
+
+  # Kartenimages (LIANA-98): Ordner, die LIANA beim Start nach Dateiname und ICCSN indexiert
+  card-images:
+    - /opt/liana/testhub-cards   # test/vsdm-testsuite/src/test/resources/data/cards (wie popp-client /data/cards)
+    - /opt/liana/smcb-private    # infra/docker/backend/zeta/smcb-private/smcb_private.p12: LIANA erzeugt daraus die SMC-B (LIANA-220)
+    - /opt/liana/images          # Images aus dem LIANA-Image
+    - /opt/liana/images/gsmc-kt  # gSMC-KTs für gsmc-kt (LIANA-28)
+
+  # Karten und Identitäten in der Struktur der TI (LIANA-98); Identitäten der gSMC-K kommen aus dem LIANA-Image
+  infrastructure:
+    terminals:
+      KT-01:
+        type: fake
+        slot-count: 3
+        slots:
+          # Dateiname statt ICCSN: 80276883110000168584 steckt auch als egk-valid im LIANA-Image
+          1: EGK_80276883110000168584_gema5
+          2: smcb_private            # SMC-B aus smcb_private.p12 für die ZETA-Anmeldung des popp-client (LIANA-29–32, LIANA-220)
+        gsmc-kt: gsmckt-root6        # LIANA als Terminal im Trusted Channel (LIANA-28, LIANA-99), auch als SICCT-KT
+      # vsdm-client und Testsuites; die Suites stecken Karten per Admin-API mit absolutem Pfad unter
+      # /opt/liana/testhub-resources (test/vsdm-testsuite/src/test/resources)
+      KT-02:
+        type: fake
+        slot-count: 2
+        slots:
+          1: smcb_private            # ZETA-Identität des vsdm-client: SMC-B aus smcb_private.p12 (LIANA-220)
+        gsmc-kt: gsmckt-root6
+      # Policy-SMC-B für die Env-Dateien *-policy.env (VSDM_SMCB_ICCSN, wie bisher SMCB_FILE)
+      KT-03:
+        type: fake
+        slot-count: 1
+        slots:
+          1: /opt/liana/testhub-cards/SMC_B_80276883110000180834_gema5_INVALID.xml
+        gsmc-kt: gsmckt-root6
+
+  # Verkehr per POST /traffic an den Admin-Port des docker-tiger-proxy (LIANA-27), von dort per trafficEndpoints
+  # in die Suite. LIANA_TRACE_PUSH_URL in compose-local.yaml überschreibt das.
+  trace:
+    push-url: http://docker-tiger-proxy:9091
+    # Karten-APDUs nicht ins Tiger-Log; LIANA_TRACE_CHANNELS_KT in compose-local.yaml überschreibt das
+    channels:
+      kt: false
+
+  kon-export:
+    # Endpunkte in /connector.sds über den docker-tiger-proxy (CONNECTOR_END_POINT_URL des popp-client)
+    url: http://liana:8082

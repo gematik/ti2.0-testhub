@@ -102,7 +102,6 @@ public class PolicyUpdateabilitySteps {
   private static final String OPA_DEFAULT_POLICY_ID = "policies/authz.rego";
   private static final RestTemplate REST_TEMPLATE = new RestTemplate();
 
-  private static final String CARD_TERMINAL_WS_URL = "ws://card-terminal-client";
   private static final String SMCB_CARD_IMAGE =
       "test/vsdm-testsuite/src/test/resources/private/smcb/smcbCardImage.xml";
   private static final int SMCB_SLOT = 1;
@@ -287,8 +286,7 @@ public class PolicyUpdateabilitySteps {
    *   <li>Reset the VSDM-Client's ZeTA-PDP registration ({@link PolicyRejectionSteps}), so the next
    *       VSD-Read performs a fresh DCR and therefore triggers a fresh OPA decision (OPA is only
    *       queried once per SMC-B identity/DCR, see {@link PolicyRejectionSteps} javadoc).
-   *   <li>Reconfigure the card terminal/SMC-B card, since the reset (a {@code docker restart} under
-   *       the hood) invalidates the previous WebSocket connection to the card terminal.
+   *   <li>Insert the SMC-B and eGK into LIANA again, so the restarted VSDM-Client finds them.
    *   <li>Register a TigerProxy manipulation that overwrites {@code
    *       $.body.input.user_info.professionOID} on the live PDP-to-OPA decision request with the
    *       PS-Profile's professionOID (all PS-Profiles share the same physical SMC-B test card).
@@ -298,7 +296,6 @@ public class PolicyUpdateabilitySteps {
   private void triggerRealClientRequest(String professionOid) {
     policyRejectionSteps.resetZetaPdpRegistration();
 
-    cardTerminalSteps.configureTerminalAtVsdmClient(CARD_TERMINAL_WS_URL);
     cardTerminalSteps.loadCardInSlot(SMCB_CARD_IMAGE, SMCB_SLOT);
     cardTerminalSteps.loadCardInSlot(EGK_CARD_IMAGE, EGK_SLOT);
 

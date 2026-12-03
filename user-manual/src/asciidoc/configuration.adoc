@@ -13,11 +13,11 @@ To remap a port that conflicts with another service on your machine, either edit
 [source,bash]
 ----
 # Remap VSDM server to port 19130 for this run only
-PORT_VSDM_SERVER=19130 docker compose -f infra/docker/compose-local.yaml --profile full up -d
+PORT_VSDM_SERVER=19130 docker compose -f infra/docker/compose-local.yaml --profile full up -d --wait
 
 # Or export the variable in your shell session
 export PORT_VSDM_SERVER=19130
-docker compose -f infra/docker/compose-local.yaml --profile full up -d
+docker compose -f infra/docker/compose-local.yaml --profile full up -d --wait
 ----
 
 The Spring Boot `application-local.yaml` files in the client services reference
@@ -34,7 +34,7 @@ load the variables from `.env` in one of two ways:
 [source,bash]
 ----
 export $(grep -v '^#' infra/docker/.env | xargs)
-./mvnw spring-boot:run -pl client/vsdm-client-simservice-java -Dspring-boot.run.profiles=local
+./mvnw spring-boot:run -pl client/vsdm-client-simservice -Dspring-boot.run.profiles=local
 ----
 
 === Change the Docker Compose profile
@@ -49,10 +49,10 @@ See xref:references.adoc#dockerComposeProfiles[Docker Compose Profiles] for more
 ./mvnw clean install -Pdocker -DskipTests
 
 # Start full stack
-docker compose -f infra/docker/compose-local.yaml --profile full up -d
+docker compose -f infra/docker/compose-local.yaml --profile full up -d --wait
 
 # Start backend only (no clients)
-docker compose -f infra/docker/compose-local.yaml --profile backend-only up -d
+docker compose -f infra/docker/compose-local.yaml --profile backend-only up -d --wait
 
 # Stop all containers (all profiles)
 docker compose -f infra/docker/compose-local.yaml --profile full --profile perf --profile backend-only down -v
@@ -86,7 +86,15 @@ corresponding variables in the docker compose YAMLs.
 
 |SMCB_FILE
 |smcb_private.p12
-|The SMCB private key used by VSDM client simulation and PoPP example client as well.
+|The SMCB private key used by the PoPP example client. The VSDM client authenticates with the SMC-B in LIANA instead.
+
+|VSDM_SMCB_ICCSN
+|(empty)
+|ICCSN of the SMC-B in LIANA the VSDM client uses for ZETA. Empty: the SMC-B in slot 1 of `KT-02`. The `*-policy.env` files select the policy SMC-B in `KT-03`.
+
+|VSDM_CONNECTOR_URL
+|http://liana:8082
+|Konnektor used by the VSDM client (LIANA via the Tiger Proxy). Context and terminal: `VSDM_CONNECTOR_MANDANT_ID` (M1), `VSDM_CONNECTOR_CLIENT_SYSTEM_ID` (C1), `VSDM_CONNECTOR_WORKPLACE_ID` (W2), `VSDM_CARD_TERMINAL_ID` (KT-02).
 
 |VIRTUAL_CARD_IMAGE_FILE
 |/data/cards/egkCardImage.xml

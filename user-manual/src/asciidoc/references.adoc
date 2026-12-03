@@ -30,8 +30,8 @@ Testhub supports different startup profiles for various use cases:
 ==== The `full` Profile – Requests via Tiger Proxy
 
 The `full` profile represents the standard development and testing setup. All traffic between the
-clients (VSDM Client, Card Terminal Client) and the backend services is routed through the **Tiger
-Proxy**, which records every HTTP request and response for later analysis (see
+clients (VSDM Client, PoPP client, LIANA as Konnektor) and the backend services is routed through
+the **Tiger Proxy**, which records every HTTP request and response for later analysis (see
 xref:traffic.adoc#inspectClusterTraffic[]). A second proxy instance – the **TI-Connect Tiger Proxy**
 – handles the simulated TI-Connect path.
 
@@ -81,7 +81,7 @@ image::images/architecture.png[An architecture diagram of Testhub]
 |===
 | Service                  |  Purpose
 
-| **Card Terminal Client** |  Simulates electronic health card (eGK, SMC-B, HBA) terminal operations with PACE protocol support
+| **LIANA**                |  Konnektor simulator with virtual card terminals: eGK and SMC-B for the VSDM Client and the PoPP client (GetCards, ReadCardCertificate, VerifyPin, ExternalAuthenticate), see `infra/docker/liana/README.md`
 | **VSDM Client**          | Simulates VSDM2 client operations including data retrieval and PoPP token validation
 | **ZETA PEP PoPP**        |  Policy Enforcement Point proxy for PoPP validates tokens and forwards requests
 | **ZETA PDP PoPP**        |  Policy Decision Point for PoPP performs OAuth 2.0 token exchange (RFC 8693)

@@ -61,8 +61,8 @@ Keycloak-Admin-API gelöscht und der `vsdm-client`-Container neu gestartet
         │──────────────────────────────────────────────────────────>                      │
         │                 │                  │                     │                      │
         │ 4.              │                  │                     │                      │
-        │    Kartenterminal/Karten           │                     │                      │
-        │    (neu) konfigurieren             │                     │                      │
+        │    Karten in LIANA                 │                     │                      │
+        │    (neu) stecken                   │                     │                      │
         │─────────────────>                  │                     │                      │
         │                 │                  │                     │                      │
         │ 5. GET          │                  │                     │                      │
@@ -137,10 +137,10 @@ Beispielzeile (siehe `authz.rego`):
   erlauben.
 - **Steps**: `PolicyRejectionSteps.java` (PDP-Registrierung zurücksetzen),
   `TigerProxyManipulationsSteps.java` (Manipulation auf Remote-Proxy
-  registrieren), `CardTerminalSteps.java` (Kartenterminal/Karten laden).
+  registrieren), `CardTerminalSteps.java` (Karten über die LIANA-Admin-API stecken).
 
 ## Voraussetzungen
-- Docker-Compose-Stack muss laufen: `docker compose -f infra/docker/compose-local.yaml --profile full up -d`
+- Docker-Compose-Stack muss laufen: `docker compose -f infra/docker/compose-local.yaml --profile full up -d --wait`
 - Docker-CLI/-Socket muss vom Maven-Prozess aus erreichbar sein (für
   `docker restart vsdm-client` in `PolicyRejectionSteps`).
 

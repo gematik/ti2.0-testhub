@@ -25,22 +25,19 @@
 package de.gematik.ti20.vsdm.test.unit;
 
 import static de.gematik.test.tiger.common.config.TigerGlobalConfiguration.resolvePlaceholders;
-import static de.gematik.ti20.vsdm.test.util.ClasspathUtils.loadClasspathRessourceWithTigerResolving;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import de.gematik.bbriccs.fhir.codec.EmptyResource;
 import de.gematik.bbriccs.fhir.codec.FhirCodec;
 import de.gematik.ti20.vsdm.fhir.def.VsdmBundle;
 import de.gematik.ti20.vsdm.fhir.def.VsdmOperationOutcome;
+import de.gematik.ti20.vsdm.test.util.LianaTerminal;
 import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
-import okhttp3.MediaType;
 import okhttp3.Request;
 import org.hl7.fhir.r4.model.*;
 import org.junit.jupiter.api.*;
@@ -49,13 +46,12 @@ import org.junit.jupiter.api.*;
 class VsdmClientIT {
 
   private static final String HOST = System.getProperty("ports.host", "127.0.0.1");
-  private static final String CARD_CLIENT_URL = "http://" + HOST + ":${ports.cardTerminalPort}";
   private static final String VSDM_CLIENT_URL = "http://" + HOST + ":${ports.vsdmClientPort}";
 
   private static final Integer TERMINAL_ID = 1;
-  private static final Integer EGK_SLOT = 1;
-  private static final Integer SMCB_SLOT = 2;
-  private static final String SMCB_ACTOR_ID = "1-SMC-B-Testkarte--883110000168672";
+  // Slots im LIANA-Terminal des Primärsystems (liana.cardTerminalId), wie in den Features
+  private static final Integer SMCB_SLOT = 1;
+  private static final Integer EGK_SLOT = 2;
   private static final String PROFILE_VERSION = "1.1";
 
   private static final String VSDM_ENDPOINT =
@@ -66,10 +62,10 @@ class VsdmClientIT {
           + EGK_SLOT
           + "&smcBSlotId="
           + SMCB_SLOT;
-  public static final String IKNR = "109500969";
   public static final String KVNR = "X110639491";
 
   private static OkHttpClient httpClient;
+  private static LianaTerminal liana;
   private static FhirCodec fhirCodec;
 
   // Preconditions:
@@ -83,6 +79,7 @@ class VsdmClientIT {
             .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
             .build();
     fhirCodec = FhirCodec.forR4().andDummyValidator();
+    liana = LianaTerminal.fromTigerConfig();
   }
 
   @BeforeEach
@@ -93,10 +90,8 @@ class VsdmClientIT {
     removeCardFromSlot(EGK_SLOT);
     removeCardFromSlot(SMCB_SLOT);
 
-    insertEgkCard(IKNR, KVNR);
-    insertSmcbCard(SMCB_ACTOR_ID);
-
-    configureTerminal();
+    insertEgkCard();
+    insertSmcbCard();
   }
 
   @Test
@@ -162,7 +157,7 @@ class VsdmClientIT {
   @Order(2)
   void testReadVsdReturnsExpectedDataJsonForVirtualCard() throws Exception {
     removeCardFromSlot(EGK_SLOT);
-    insertEgkCard("109500969", "X110630769");
+    insertCard("data/cards/EGK_80276883110000168584_gema5.xml", EGK_SLOT);
 
     final Result result =
         readVsdOnce(
@@ -363,18 +358,8 @@ class VsdmClientIT {
                 .build());
     assertTrue(result.response.isSuccessful());
 
-    final String CARD_HANDLE_URL = resolvePlaceholders(CARD_CLIENT_URL + "/slots/" + EGK_SLOT);
-    final Request cardHandleRequest = new Request.Builder().url(CARD_HANDLE_URL).get().build();
-    final Response cardHandleResponse = httpClient.newCall(cardHandleRequest).execute();
-
-    assertTrue(cardHandleResponse.isSuccessful());
-    final String cardHandleBody = cardHandleResponse.body().string();
-    log.info(cardHandleBody);
-
-    final JsonNode cardIdNode = new ObjectMapper().readTree(cardHandleBody).get("cardId");
-    assertNotNull(cardIdNode, "Card response must contain cardId");
-    assertTrue(cardIdNode.isTextual(), "cardId must be a string");
-    final String cardId = cardIdNode.asText();
+    // Cache-Schlüssel des vsdm-client ist der CardHandle der eGK
+    final String cardId = liana.card(EGK_SLOT, LianaTerminal.EGK).handle();
 
     final String VSDM_TEST_POPP_TOKEN_URL =
         VSDM_CLIENT_URL
@@ -406,19 +391,8 @@ class VsdmClientIT {
                 .build());
     assertTrue(result.response.isSuccessful());
 
-    final String CARD_HANDLE_URL = CARD_CLIENT_URL + "/slots/" + EGK_SLOT;
-    final Request cardHandleRequest =
-        new Request.Builder().url(resolvePlaceholders(CARD_HANDLE_URL)).get().build();
-    final Response cardHandleResponse = httpClient.newCall(cardHandleRequest).execute();
-
-    assertTrue(cardHandleResponse.isSuccessful());
-    final String cardHandleBody = cardHandleResponse.body().string();
-
-    log.info(cardHandleBody);
-    final JsonNode cardIdNode = new ObjectMapper().readTree(cardHandleBody).get("cardId");
-    assertNotNull(cardIdNode, "Card response must contain cardId");
-    assertTrue(cardIdNode.isTextual(), "cardId must be a string");
-    final String cardId = cardIdNode.asText();
+    // Cache-Schlüssel des vsdm-client ist der CardHandle der eGK
+    final String cardId = liana.card(EGK_SLOT, LianaTerminal.EGK).handle();
 
     final String VSDM_TEST_CACHED_DATA_URL =
         VSDM_CLIENT_URL
@@ -505,84 +479,20 @@ class VsdmClientIT {
         result.responseBody);
   }
 
-  private static void removeCardFromSlot(final int slot) throws Exception {
-    Request removeCard =
-        new Request.Builder()
-            .url(resolvePlaceholders(CARD_CLIENT_URL + "/slots/" + slot))
-            .delete()
-            .build();
-    Response removeCardResponse = httpClient.newCall(removeCard).execute();
-
-    log.info("removeCard: " + removeCardResponse.code());
-    log.info(removeCardResponse.body().string());
-
-    assertTrue(
-        removeCardResponse.isSuccessful() || removeCardResponse.code() == 404, "Remove Card");
+  private static void removeCardFromSlot(final int slot) {
+    liana.remove(slot);
   }
 
-  private static void insertEgkCard(final String iknr, final String kvnr) throws Exception {
-    final String egkIdentifier =
-        """
-        {
-            "iknr" : "%s",
-            "kvnr" : "%s"
-        }
-        """
-            .formatted(iknr, kvnr);
-
-    final Request insertEgkCard =
-        new Request.Builder()
-            .url(resolvePlaceholders(CARD_CLIENT_URL + "/slots/" + EGK_SLOT + "/egk"))
-            .put(RequestBody.create(egkIdentifier, MediaType.parse("application/json")))
-            .build();
-
-    final Response insertEgkCardResponse = httpClient.newCall(insertEgkCard).execute();
-
-    log.info("insertEgkCard: " + insertEgkCardResponse.code());
-    log.info(insertEgkCardResponse.body().string());
-
-    assertTrue(insertEgkCardResponse.isSuccessful(), "Insert Egk Card");
+  private static void insertCard(final String filename, final int slot) {
+    liana.insert(filename, slot);
   }
 
-  private static void insertSmcbCard(final String actorId) throws Exception {
-    final String smcbIdentifier =
-        """
-        {
-          "actorId" : "%s"
-        }
-        """
-            .formatted(actorId);
-
-    final Request insertSmcbCard =
-        new Request.Builder()
-            .url(resolvePlaceholders(CARD_CLIENT_URL + "/slots/" + SMCB_SLOT + "/smcb"))
-            .put(RequestBody.create(smcbIdentifier, MediaType.parse("application/json")))
-            .build();
-
-    try (final Response insertSmcbCardResponse = httpClient.newCall(insertSmcbCard).execute()) {
-      log.info("insertSmcbCard: " + insertSmcbCardResponse.code());
-      log.info(insertSmcbCardResponse.body().string());
-
-      assertTrue(insertSmcbCardResponse.isSuccessful(), "Insert Smcb Card");
-    }
+  private static void insertEgkCard() {
+    insertCard("data/cards/egkCardImage.xml", EGK_SLOT);
   }
 
-  private static void configureTerminal() throws Exception {
-    final String terminalConfig =
-        loadClasspathRessourceWithTigerResolving("data/cards/terminal.json");
-
-    final Request configureTerminal =
-        new Request.Builder()
-            .url(resolvePlaceholders(VSDM_CLIENT_URL + "/client/config/terminal"))
-            .put(RequestBody.create(terminalConfig, MediaType.parse("application/json")))
-            .build();
-
-    final Response configureTerminalResponse = httpClient.newCall(configureTerminal).execute();
-
-    log.info("configureTerminal: " + configureTerminalResponse.code());
-    log.info(configureTerminalResponse.body().string());
-
-    assertTrue(configureTerminalResponse.isSuccessful(), "Configure Terminal");
+  private static void insertSmcbCard() {
+    insertCard(LianaTerminal.SMCB_PRIVATE, SMCB_SLOT);
   }
 
   private static void deletePoppTokenCache() throws Exception {

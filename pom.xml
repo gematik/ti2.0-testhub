@@ -6,13 +6,13 @@
     <parent>
         <groupId>de.gematik.test</groupId>
         <artifactId>tiger-bom</artifactId>
-        <version>4.5.0</version>
+        <version>5.0.0</version>
         <relativePath/>
     </parent>
 
     <groupId>de.gematik</groupId>
     <artifactId>testhub</artifactId>
-    <version>3.26.0</version>
+    <version>3.27.0</version>
     <packaging>pom</packaging>
     <name>Parent Project for the gematik TI 2.0 Testhub</name>
     <url>https://github.com/gematik/ti2.0-testhub</url>
@@ -22,8 +22,7 @@
         <module>lib/rbel-fluent-api</module>
         <module>lib/popp-test-support</module>
         <module>lib/vsdm-fhir-lib-java</module>
-        <module>client/card-terminal-client-simservice</module>
-        <module>client/vsdm-client-simservice-java</module>
+        <module>client/vsdm-client-simservice</module>
         <module>server/vsdm-server-simservice</module>
         <module>test/zeta-testsuite</module>
         <module>test/vsdm-testsuite</module>
@@ -49,26 +48,26 @@
         <skip.unittests>false</skip.unittests>
         <sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/coverage-report/target/site/jacoco-aggregate/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
         <sonar.junit.reportPaths>${maven.multiModuleProjectDirectory}</sonar.junit.reportPaths>
-        <version.gatling.highcharts>3.16.0</version.gatling.highcharts>
-        <version.gem.bbriccs>0.12.1</version.gem.bbriccs>
+        <version.gem.bbriccs>0.13.0</version.gem.bbriccs>
         <version.gem.testdata>1.1.0</version.gem.testdata>
-        <version.license-maven-plugin>2.7.1</version.license-maven-plugin>
+        <version.liana.konnektor-client>0.7.44</version.liana.konnektor-client>
+        <version.license-maven-plugin>2.10.0</version.license-maven-plugin>
 
         <version.maven-antrun-plugin>3.2.0</version.maven-antrun-plugin>
         <version.maven.failsafe>3.6.1</version.maven.failsafe>
         <version.maven.format>2.29</version.maven.format>
         <version.maven.jacoco>0.8.16</version.maven.jacoco>
         <version.maven.surefire>3.6.1</version.maven.surefire>
-        <version.nimbus-jose-jwt>10.10</version.nimbus-jose-jwt>
-        <version.pact.consumer>4.7.6</version.pact.consumer>
-        <version.serenity>5.4.1</version.serenity>
-        <version.spotless-maven-plugin>3.10.4</version.spotless-maven-plugin>
+        <version.nimbus-jose-jwt>10.11</version.nimbus-jose-jwt>
+        <version.pact.consumer>4.7.7</version.pact.consumer>
+        <version.serenity>5.4.2</version.serenity>
+        <version.spotless-maven-plugin>3.12.0</version.spotless-maven-plugin>
         <version.testcontainers>2.0.5</version.testcontainers>
-        <version.tiger>4.4.5</version.tiger>
+        <version.tiger>5.0.0</version.tiger>
         <version.tiger-cloud-extension>10.0.18</version.tiger-cloud-extension>
         <version.tyrus-standalone-client>2.2.2</version.tyrus-standalone-client>
 
-        <zeta-sdk-jvm.version>2.0.4</zeta-sdk-jvm.version>
+        <zeta-sdk-jvm.version>2.0.8</zeta-sdk-jvm.version>
     </properties>
 
     <dependencyManagement>
@@ -123,6 +122,12 @@
                 <artifactId>unit-test-utility-brick</artifactId>
                 <version>${version.gem.bbriccs}</version>
             </dependency>
+            <!-- Konnektor-Client von LIANA (LIANA-105), aus Maven Central -->
+            <dependency>
+                <groupId>de.gematik.liana</groupId>
+                <artifactId>konnektor-client</artifactId>
+                <version>${version.liana.konnektor-client}</version>
+            </dependency>
             <dependency>
                 <groupId>de.gematik.test</groupId>
                 <artifactId>gem-testdata</artifactId>
@@ -166,34 +171,28 @@
             <dependency>
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-lang3</artifactId>
-                <version>3.21.0</version>
+                <version>3.22.0</version>
             </dependency>
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcpkix-jdk18on</artifactId>
-                <version>1.86</version>
+                <version>1.87</version>
             </dependency>
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcprov-jdk18on</artifactId>
-                <version>1.86</version>
+                <version>1.87</version>
             </dependency>
 
             <dependency>
                 <groupId>org.jetbrains.kotlinx</groupId>
                 <artifactId>kotlinx-serialization-cbor-jvm</artifactId>
-                <version>1.12.0</version>
+                <version>1.13.0</version>
             </dependency>
             <dependency>
                 <groupId>au.com.dius.pact.consumer</groupId>
                 <artifactId>junit5</artifactId>
                 <version>${version.pact.consumer}</version>
-                <scope>test</scope>
-            </dependency>
-            <dependency>
-                <groupId>io.gatling.highcharts</groupId>
-                <artifactId>gatling-charts-highcharts</artifactId>
-                <version>${version.gatling.highcharts}</version>
                 <scope>test</scope>
             </dependency>
         </dependencies>
@@ -313,7 +312,7 @@
                 <plugin>
                     <groupId>org.sonarsource.scanner.maven</groupId>
                     <artifactId>sonar-maven-plugin</artifactId>
-                    <version>5.8.0.7211</version>
+                    <version>5.9.0.7382</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>

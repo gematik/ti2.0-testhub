@@ -58,6 +58,8 @@ class ComposeTest {
 
   private static final Pattern VARIABLE_DEFAULT =
       Pattern.compile("\\$\\{[A-Za-z_][A-Za-z0-9_]*(?::-|-)([^{}]*)}");
+  // Services whose healthcheck is defined in the image (HEALTHCHECK), not in the Compose file
+  private static final Set<String> IMAGE_HEALTHCHECKS = Set.of("liana");
   private static final Map<String, Map<?, ?>> SERVICES = new LinkedHashMap<>();
   private static final Set<String> NETWORKS = new LinkedHashSet<>();
   private static final Set<String> VOLUMES = new LinkedHashSet<>();
@@ -122,14 +124,13 @@ class ComposeTest {
       }
       case "full" -> {
         expected.addAll(backendServices);
-        expected.addAll(
-            Set.of("card-terminal-client", "vsdm-client", "popp-client", "docker-tiger-proxy"));
+        expected.addAll(Set.of("liana", "vsdm-client", "popp-client", "docker-tiger-proxy"));
       }
       case "ps-only" ->
           expected.addAll(
               Set.of(
                   "popp-token-generator",
-                  "card-terminal-client",
+                  "liana",
                   "vsdm-client",
                   "popp-client",
                   "docker-tiger-proxy",
@@ -234,6 +235,9 @@ class ComposeTest {
                                   Boolean.TRUE,
                                   healthcheck.get("disable"),
                                   name + " waits for disabled healthcheck on " + dependency);
+                              if (command.isEmpty() && IMAGE_HEALTHCHECKS.contains(dependency)) {
+                                return;
+                              }
                               assertFalse(command.isEmpty(), dependency + " needs a healthcheck");
                               assertNotEquals(
                                   "NONE",

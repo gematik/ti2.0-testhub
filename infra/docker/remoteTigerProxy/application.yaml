@@ -1,8 +1,9 @@
 tigerProxy:
   name: remote-tiger-proxy
   proxyPort: 9090
-  adminPort: 8080
+  adminPort: 9091
   additionalProxyPorts:
+    - 8080
     - 8081
     - 8082
     - 8443
@@ -19,12 +20,19 @@ tigerProxy:
     - websocket
     - erp-vau
     - asl
+    - sicct   # Karten-APDUs, die LIANA per Traffic-Push meldet (liana/application.yaml: liana.trace.push-url)
   proxyRoutes:
     - from: /
       to: http://popp-client:8081/
       matchForProxyType: false
       hosts:
         - "popp-client"
+    # LIANA (Konnektor-Simulator): der popp-client spricht liana:8082 an, der vsdm-client liana:8080. Canopy leitet
+    # den Namen hierher, der Proxy reicht an LIANA auf 8080 weiter. So steht SOAP im Tiger-Log.
+    - from: /
+      to: http://liana:8080/
+      matchForProxyType: false
+      hosts: ["liana", "liana:8080", "liana:8082"]
     - from: /
       to: http://popp-client-erp:8081
       hosts: ["popp-client-erp"]
