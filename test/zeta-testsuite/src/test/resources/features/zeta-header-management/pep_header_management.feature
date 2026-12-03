@@ -18,8 +18,7 @@ Funktionalität: PEP Header Management – Weiterleitung und Transformation von 
     Gegeben sei TGR lösche aufgezeichnete Nachrichten
     Und TGR lösche alle default headers
     Und TGR setze lokale Variable "vsdmClientUrl" auf "http://${ports.host}:${ports.vsdmClientPort}"
-    Und das Kartenterminal "ws://card-terminal-client" ist am VSDM-Client konfiguriert
-    Und die Karte "test/vsdm-testsuite/src/test/resources/private/smcb/smcbCardImage.xml" ist in Slot 1 des Kartenterminals geladen
+    Und die Karte "smcb_private" ist in Slot 1 des Kartenterminals geladen
     Und die Karte "test/vsdm-testsuite/src/test/resources/data/cards/egkCardImage.xml" ist in Slot 2 des Kartenterminals geladen
 
   @TCID:ZETA_AUTH_HEADER_TRANSFORMATION

@@ -2,7 +2,7 @@
 
 === General troubleshooting advice
 
-* After changes to compose files always restart the affected containers (e.g. `docker compose down && docker compose up -d` for the changed services).
+* After changes to compose files always restart the affected containers (e.g. `docker compose down && docker compose up -d --wait` for the changed services).
 * Test reachability of the external service from the Testhub instance (e.g. `curl` from the host/container).
 * Verify that the external PoPP infrastructure is healthy and accessible before starting the vsdm-client and other dependent services.
 * Pay attention to WebSocket connections if using external PoPP servers (ensure `wss://` is properly configured for secure connections).
@@ -109,7 +109,7 @@ You have to rename or remove it.
 First remove the remaining containers and then restart Testhub:
 
    docker compose -f ./infra/docker/compose-local.yaml down -v
-   docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --remove-orphans
+   docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --wait --remove-orphans
 
 [id=docker-credentials]
 ==== Authentication for pulling Docker images
@@ -227,7 +227,7 @@ Most commands from this documentation can be mapped 1:1 from Docker to Podman.
 [source,bash]
 ----
 # Docker
-docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --remove-orphans
+docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --wait --remove-orphans
 
 # Podman equivalent
 podman compose -f ./infra/docker/compose-local.yaml --profile full up -d --remove-orphans
@@ -239,4 +239,3 @@ If `podman compose` is not available in your setup, use `podman-compose` instead
 ----
 podman-compose -f ./infra/docker/compose-local.yaml --profile full up -d --remove-orphans
 ----
-

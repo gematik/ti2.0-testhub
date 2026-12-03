@@ -1,0 +1,4 @@
+# Catalogue for Test Type "regression-policies" (file name = Test Type in Zeta-Tests.jenkinsfile).
+# 'tags' are cucumber tag expressions, OR-combined with the 'tcids'.
+tags:
+  - "@policy_updateability"

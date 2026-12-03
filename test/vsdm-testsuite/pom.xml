@@ -6,7 +6,7 @@
     <parent>
         <groupId>de.gematik</groupId>
         <artifactId>testhub</artifactId>
-        <version>3.26.0</version>
+        <version>3.27.0</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
@@ -17,7 +17,6 @@
     <description>Collection of E2E and IT tests to validate VSDM 2.0 service.</description>
 
     <properties>
-        <gatling.maven-plugin.version>4.21.11</gatling.maven-plugin.version>
         <polarion.auth.password>${polarion.pat}</polarion.auth.password>
         <polarion.auth.username>${polarion.username}</polarion.auth.username>
         <polarion.project>Mainline_OPB1</polarion.project>
@@ -84,6 +83,23 @@
             <version>${version.testcontainers}</version>
         </dependency>
         <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-resolver-dns-native-macos</artifactId>
+            <classifier>osx-aarch_64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-resolver-dns-native-macos</artifactId>
+            <classifier>osx-x86_64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>de.gematik.liana</groupId>
+            <artifactId>konnektor-client</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>de.gematik.ti20.popp</groupId>
             <artifactId>popp-test-support</artifactId>
             <scope>test</scope>
@@ -102,11 +118,6 @@
             <groupId>de.gematik.zeta</groupId>
             <artifactId>zeta-sdk-jvm</artifactId>
             <version>${zeta-sdk-jvm.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.gatling.highcharts</groupId>
-            <artifactId>gatling-charts-highcharts</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -145,22 +156,6 @@
                         </goals>
                     </execution>
                 </executions>
-            </plugin>
-            <plugin>
-                <groupId>io.gatling</groupId>
-                <artifactId>gatling-maven-plugin</artifactId>
-                <version>${gatling.maven-plugin.version}</version>
-                <configuration>
-                    <jvmArgs>
-                        <jvmArg>-Dtiger.testenv.cfgfile=${maven.multiModuleProjectDirectory}/tiger.yaml</jvmArg>
-                        <jvmArg>-Dtiger.rootfolder=${maven.multiModuleProjectDirectory}</jvmArg>
-                        <!-- Kein Profil-Schalter noetig: das Tiger-Profil wird aus dem
-                             Modulverzeichnis abgeleitet (-> `vsdm`), siehe lib.defaultProfile
-                             in tiger.yaml. Die Gatling-Simulationen initialisieren Tiger
-                             ohnehin nicht. -->
-                    </jvmArgs>
-                </configuration>
-                <!-- Enterprise Cloud (https://cloud.gatling.io/) configuration reference: https://docs.gatling.io/reference/integrations/build-tools/maven-plugin/#running-your-simulations-on-gatling-enterprise-cloud -->
             </plugin>
             <plugin>
                 <groupId>com.spotify.fmt</groupId>
@@ -233,7 +228,7 @@
                     <plugin>
                         <groupId>de.gematik</groupId>
                         <artifactId>gematik-polarion-maven-plugin</artifactId>
-                        <version>3.1.1-224</version>
+                        <version>3.1.4</version>
                         <executions>
                             <execution>
                                 <id>sync</id>
@@ -262,7 +257,7 @@
                     <plugin>
                         <groupId>de.gematik</groupId>
                         <artifactId>gematik-polarion-maven-plugin</artifactId>
-                        <version>3.1.1-224</version>
+                        <version>3.1.4</version>
                         <executions>
                             <execution>
                                 <id>upload</id>

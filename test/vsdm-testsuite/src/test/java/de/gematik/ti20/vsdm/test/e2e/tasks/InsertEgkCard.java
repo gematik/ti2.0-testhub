@@ -25,64 +25,59 @@
 package de.gematik.ti20.vsdm.test.e2e.tasks;
 
 import static net.serenitybdd.screenplay.Tasks.instrumented;
-import static org.hamcrest.Matchers.anyOf;
-import static org.hamcrest.Matchers.is;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import de.gematik.ti20.vsdm.test.e2e.abilities.CallCardClient;
-import de.gematik.ti20.vsdm.test.e2e.models.CardSlot;
+import de.gematik.liana.konnektor.Card;
+import de.gematik.liana.konnektor.Vsd;
+import de.gematik.ti20.vsdm.test.e2e.abilities.UseLianaTerminal;
 import de.gematik.ti20.vsdm.test.e2e.models.EgkCardInfo;
-import io.restassured.http.ContentType;
-import io.restassured.response.Response;
-import java.io.File;
-import lombok.SneakyThrows;
+import de.gematik.ti20.vsdm.test.util.LianaTerminal;
+import java.time.format.DateTimeFormatter;
 import net.serenitybdd.screenplay.Actor;
 import net.serenitybdd.screenplay.Task;
 
+/**
+ * Steckt eine eGK in das LIANA-Terminal des Primärsystems und merkt sich Slot, CardHandle und die
+ * Kartendaten, die der Konnektor herausgibt: KVNR aus GetCards, IKNR und Namen über ReadVSD.
+ */
 public class InsertEgkCard implements Task {
 
   private final String cardImageName;
   private final int slot;
 
-  private static final ObjectMapper MAPPER = new ObjectMapper();
-
-  public InsertEgkCard(String cardImage, int slot) {
-    this.cardImageName = cardImage;
+  public InsertEgkCard(String cardImageName, int slot) {
+    this.cardImageName = cardImageName;
     this.slot = slot;
   }
 
-  public static InsertEgkCard fromFileInSlot(String cardImage, int slot) {
-    return instrumented(InsertEgkCard.class, cardImage, slot);
+  public static InsertEgkCard fromFileInSlot(String cardImageName, int slot) {
+    return instrumented(InsertEgkCard.class, cardImageName, slot);
   }
 
   @Override
-  @SneakyThrows
   public <T extends Actor> void performAs(T actor) {
-    var api = CallCardClient.as(actor);
+    var terminal = UseLianaTerminal.as(actor);
 
-    Response removeResponse = api.request().delete("/slots/" + slot);
-    removeResponse.then().statusCode(anyOf(is(204), is(404)));
-
-    ContentType contentType =
-        cardImageName.toLowerCase().endsWith("xml") ? ContentType.XML : ContentType.JSON;
-
-    Response insertResponse =
-        api.request()
-            .contentType(contentType)
-            .body(new File("src/test/resources/" + cardImageName))
-            .put("/slots/" + slot);
-    insertResponse.then().statusCode(201);
-
-    CardSlot slotInfo = MAPPER.readValue(insertResponse.getBody().asString(), CardSlot.class);
+    terminal.insert(cardImageName, slot);
+    Card egk = terminal.card(slot, LianaTerminal.EGK);
+    Vsd vsd = terminal.readVsd(egk);
 
     actor.remember("egkSlot", slot);
-    actor.remember("egkId", slotInfo.getCardId());
-
-    Response infoResponse = api.request().get("/cards/" + slotInfo.getCardId() + "/egk-info");
-    infoResponse.then().statusCode(200);
+    actor.remember("egkId", egk.handle());
 
     EgkCardInfo egkCardInfo =
-        MAPPER.readValue(infoResponse.getBody().asString(), EgkCardInfo.class);
+        new EgkCardInfo(
+            egk.kvnr(),
+            vsd.vdValue("Kostentraegerkennung").orElse(null),
+            egk.holderName(),
+            vsd.pdValue("Vorname").orElse(null),
+            vsd.pdValue("Nachname").orElse(null),
+            null,
+            null,
+            egk.type(),
+            egk.certificateExpiration() == null
+                ? null
+                : egk.certificateExpiration().format(DateTimeFormatter.BASIC_ISO_DATE),
+            cardImageName);
     actor.remember("egkCardInfo", egkCardInfo);
   }
 }

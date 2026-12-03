@@ -35,8 +35,7 @@ Funktionalität: REST Datenübertragung zwischen Client und Server via ZETA-PEP 
     # (über den PoPP-Client) durch und sendet eine vollständig authentifizierte REST-Anfrage
     # über den VSDM-ZETA-PEP an das reale VSDM-Backend.
     Und TGR setze lokale Variable "vsdmClientUrl" auf "http://${ports.host}:${ports.vsdmClientPort}"
-    Und das Kartenterminal "ws://card-terminal-client" ist am VSDM-Client konfiguriert
-    Und die Karte "test/vsdm-testsuite/src/test/resources/private/smcb/smcbCardImage.xml" ist in Slot 1 des Kartenterminals geladen
+    Und die Karte "smcb_private" ist in Slot 1 des Kartenterminals geladen
     Und die Karte "test/vsdm-testsuite/src/test/resources/data/cards/egkCardImage.xml" ist in Slot 2 des Kartenterminals geladen
     Und TGR setze den default header "If-None-Match" auf den Wert "0"
 

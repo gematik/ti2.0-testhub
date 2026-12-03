@@ -6,7 +6,6 @@ ports:
   localTigerProxyProxyPort: 6950
 
   vsdmClientPort: 6100
-  cardTerminalPort: 6200
   remoteTigerProxyAdminPort: 6300
   remoteTigerProxyProxyPort: 6350
   remoteTigerProxyBAdminPort: 6301
@@ -20,6 +19,11 @@ ports:
   poppServerPort: 18443
   poppTokenGeneratorPort: 9500
   poppZetaIngressPort: 11443
+
+  # LIANA (Konnektor-Simulator): Konnektor-Schnittstelle (PORT_LIANA) und Management-Port mit Control Center /,
+  # Admin-API /admin, KMS /rest/mgmt, CATS /cats/{KT}, HTTP und HTTPS (PORT_LIANA_ADMIN)
+  lianaPort: 8090
+  lianaAdminPort: 9090
 
   vsdmPepPort: 9120
   vsdmPdpPort: 9122

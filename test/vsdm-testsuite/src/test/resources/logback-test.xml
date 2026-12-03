@@ -10,6 +10,4 @@
         <appender-ref ref="STDOUT"/>
     </root>
 
-    <logger name="io.gatling.zeta" level="ERROR"/>
-
 </configuration>

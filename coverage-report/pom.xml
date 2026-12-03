@@ -6,7 +6,7 @@
     <parent>
         <groupId>de.gematik</groupId>
         <artifactId>testhub</artifactId>
-        <version>3.26.0</version>
+        <version>3.27.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -30,11 +30,6 @@
         <dependency>
             <groupId>de.gematik.ti20.rbel</groupId>
             <artifactId>rbel-fluent-api</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>de.gematik.ti20.simsvc.client</groupId>
-            <artifactId>card-terminal-client-simservice</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

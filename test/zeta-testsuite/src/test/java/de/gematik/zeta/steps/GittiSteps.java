@@ -84,8 +84,14 @@ import org.springframework.web.client.RestTemplate;
 @Slf4j
 public class GittiSteps {
 
-  private static final String CARD_TERMINAL_WS_URL = "ws://card-terminal-client";
   private static final String SMCB_SLOT_VARIABLE = "gitti.smcbSlot";
+
+  /**
+   * eGK für den VSD-Abruf, der die ZETA-Registrierung des VSDM-Clients auslöst: der VSDM-Client
+   * liest die eGK aus dem angefragten Slot von LIANA, bevor er den ZETA-Guard anspricht.
+   */
+  private static final String EGK_CARD_IMAGE =
+      "test/vsdm-testsuite/src/test/resources/data/cards/egkCardImage.xml";
 
   private final CardTerminalSteps cardTerminalSteps = new CardTerminalSteps();
   private final RBelValidatorGlue rbelValidatorGlue = new RBelValidatorGlue();
@@ -94,11 +100,9 @@ public class GittiSteps {
   @Angenommen("das Primärsystem in der LEI verwendet eine SMC-B {string} im Slot {int}")
   @Given("the primary system at the LEI uses an SMC-B {string} in slot {int}")
   public void primarySystemUsesSmcbInSlot(String smcbCardImagePath, int slotId) {
-    // Both the PoPP-Client and the VSDM-Client read the SMC-B key material used for the
-    // ZETA-Client registration/authentication from the card terminal simulator. Configure the
-    // terminal at the VSDM client and load the requested SMC-B card image into the requested
-    // slot, exactly as done for the ASL-Handshake tests (zeta-asl/asl.feature).
-    cardTerminalSteps.configureTerminalAtVsdmClient(CARD_TERMINAL_WS_URL);
+    // The VSDM-Client reads the SMC-B used for the ZETA-Client registration/authentication from
+    // LIANA (Konnektor simulator). Insert the requested SMC-B card image into the requested slot,
+    // exactly as done for the ASL-Handshake tests (zeta-asl/asl.feature).
     cardTerminalSteps.loadCardInSlot(smcbCardImagePath, slotId);
     TigerGlobalConfiguration.putValue(SMCB_SLOT_VARIABLE, String.valueOf(slotId));
   }
@@ -147,13 +151,16 @@ public class GittiSteps {
     // exact same way: DCR against the VSDM ZETA-Guard PDP, followed by the SMC-B token exchange
     // (see zeta-asl/asl.feature which exercises the identical endpoint).
     String slotId = TigerGlobalConfiguration.resolvePlaceholders("${" + SMCB_SLOT_VARIABLE + "}");
+    // KT-02 hat zwei Slots: die eGK kommt in den, den die SMC-B nicht belegt
+    String egkSlotId = "1".equals(slotId) ? "2" : "1";
+    cardTerminalSteps.loadCardInSlot(EGK_CARD_IMAGE, Integer.parseInt(egkSlotId));
     String vsdmClientUrl =
         TigerGlobalConfiguration.resolvePlaceholders(
             "http://${ports.host}:${ports.vsdmClientPort}");
     String url =
         vsdmClientUrl
             + "/client/vsdm/vsd?terminalId=0&egkSlotId="
-            + slotId
+            + egkSlotId
             + "&smcBSlotId="
             + slotId
             + "&isFhirXml=false&profileVersion=1.0";

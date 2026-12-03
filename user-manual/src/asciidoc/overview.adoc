@@ -55,11 +55,7 @@ This project has the following folders:
 | Client-side components
 | Simulated client applications
 
-| ├─ card-terminal-client-simservice/
-|
-| Electronic health card terminal simulator
-
-| └─ vsdm-client-simservice-java/
+| └─ vsdm-client-simservice/
 |
 | VSDM2 client simulator
 
@@ -74,10 +70,6 @@ This project has the following folders:
 | **lib/**
 | Reusable libraries
 | Shared functionality across services
-
-| ├─ card-client-lib-java/
-|
-| Card terminal operations library
 
 | ├─ vsdm-fhir-lib-java/
 |

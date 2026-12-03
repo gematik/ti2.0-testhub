@@ -28,7 +28,7 @@ jenkinsfiles
 /test/vsdm-testsuite/src/test/resources/private
 /test/vsdm-testsuite/src/test/resources/features/gitti
 /test/vsdm-testsuite/src/test/resources/features/popp
-/test/vsdm-testsuite/doc
+/test/vsdm-testsuite/doc/internal
 /test/zeta-testsuite/POLARION.md
 /infra/docker/backend/zeta/smcb-private/**
 /infra/docker/compose-ci-vsdm.yaml

@@ -1,0 +1,39 @@
+server:
+  port: 8220
+
+management:
+  endpoint:
+    configprops:
+      show-values: always
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+
+otel:
+  sdk:
+    disabled: true
+
+popp:
+  http:
+    # Port must match PORT_POPP_CLIENT in infra/docker/.env (default: 8081)
+    url: http://localhost:${PORT_POPP_CLIENT:8081}/token
+  ws:
+    url: ws://127.0.0.1:9110
+
+vsdm:
+  # Port must match PORT_VSDM_ZETA_PEP in infra/docker/.env (default: 9120)
+  resourceServerUrl: http://localhost:${PORT_VSDM_ZETA_PEP:9120}
+  use-mock-popp-token: true
+  # Port must match PORT_POPP_TOKEN_GENERATOR in infra/docker/.env (default: 9500)
+  popp-token-generator-url: http://localhost:${PORT_POPP_TOKEN_GENERATOR:9500}
+  disable-server-validation: true
+  intercept-storage: false
+  connector:
+    # Port must match PORT_LIANA in infra/docker/.env (default: 8090)
+    url: http://localhost:${PORT_LIANA:8090}
+    mandant-id: M1
+    client-system-id: C1
+    workplace-id: W2
+    card-terminal-id: KT-02
+    smcb-iccsn: ${VSDM_SMCB_ICCSN:}

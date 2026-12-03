@@ -31,7 +31,7 @@ Funktionalität: SMC-B Authentisierung über echten Konnektor (Hardware)
   #      docker compose -f infra/docker/compose-local.yaml \
   #        --env-file ./infra/docker/.env \
   #        --env-file ./no-publish/test-data/zeta/connector/.shared-konnektor-kon41.env \
-  #        --profile full up -d
+  #        --profile full up -d --wait
   #   4. Diese Szenario-Tag manuell ausführen:
   #      ./mvnw -pl test/zeta-testsuite clean verify -Dskip.inttests=false -Dcucumber.filter.tags='@hardware'
 

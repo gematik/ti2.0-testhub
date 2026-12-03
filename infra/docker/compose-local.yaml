@@ -15,33 +15,11 @@ x-no-proxy-env: &no-proxy-env
 # ==================== Services ====================
 
 services:
-  card-terminal-client-base:
-    container_name: card-terminal-client
-    image: testhub/card-terminal-client-simservice:local
-    build:
-      context: ../../client/card-terminal-client-simservice
-      dockerfile: docker/Dockerfile
-    profiles: [ "abstract" ]
-    env_file:
-      - path: .env
-        required: true
-    environment:
-      <<: *no-proxy-env
-      JAVA_TOOL_OPTIONS: -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
-    ports:
-      - "${PORT_CARD_TERMINAL_CLIENT:?PORT_CARD_TERMINAL_CLIENT missing – set it in infra/docker/.env}:80"
-      - "${PORT_CARD_TERMINAL_CLIENT_DEBUG:?PORT_CARD_TERMINAL_CLIENT_DEBUG missing – set it in infra/docker/.env}:5005"
-    healthcheck:
-      test: [ "CMD", "wget", "--spider", "-q", "http://127.0.0.1:80/service/status" ]
-      interval: 10s
-      timeout: 10s
-      retries: 3
-
   vsdm-client-base:
     container_name: vsdm-client
     image: testhub/vsdm-client-simservice:local
     build:
-      context: ../../client/vsdm-client-simservice-java
+      context: ../../client/vsdm-client-simservice
       dockerfile: docker/Dockerfile
     profiles: [ "abstract" ]
     env_file:
@@ -52,20 +30,27 @@ services:
       VSDM_USE_MOCK_POPP_TOKEN: ${VSDM_USE_MOCK_POPP_TOKEN:-true}
       INTERCEPT_STORAGE: ${INTERCEPT_STORAGE:-true}
       POPP_HTTP_URL: http://popp-client:8081/token
+      POPP_TOKEN_TYPE: ${POPP_TOKEN_TYPE:-CONTACT_VIRTUAL}
       POPP_TOKEN_GENERATOR_URL: http://popp-token-generator:80
       VSDM_DISABLE_SERVER_VALIDATION: ${VSDM_DISABLE_SERVER_VALIDATION:-true}
       VSDM_RESOURCE_SERVER_URL: ${VSDM_RESOURCE_SERVER_URL:-https://vsdm-zeta-ingress}
       OTEL_SERVICE_NAME: vsdm-client
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       JAVA_TOOL_OPTIONS: -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5006 -Dsun.net.inetaddr.ttl=0 -Dsun.net.inetaddr.negative.ttl=0
-      ZETASDK_SMCB_ALIAS: alias
-      ZETASDK_SMCB_PRIVATE_KEY_PASSWORD: "00"
-      ZETASDK_SMCB_PRIVATE_KEY_PATH: /tmp/zeta/smcb_private.p12
+      # Karten und ZETA-Anmeldung (SMC-B per ExternalAuthenticate) über LIANA: liana:8080 über Canopy und den
+      # docker-tiger-proxy, damit der SOAP-Verkehr im Tiger-Log steht. Arbeitsplatz W2 mit KT-02 (Karten der Suites)
+      # und KT-03 (Policy-SMC-B, VSDM_SMCB_ICCSN), infra/docker/liana/application.yaml.
+      VSDM_CONNECTOR_URL: ${VSDM_CONNECTOR_URL:-http://liana:8080}
+      VSDM_CONNECTOR_MANDANT_ID: ${VSDM_CONNECTOR_MANDANT_ID:-M1}
+      VSDM_CONNECTOR_CLIENT_SYSTEM_ID: ${VSDM_CONNECTOR_CLIENT_SYSTEM_ID:-C1}
+      VSDM_CONNECTOR_WORKPLACE_ID: ${VSDM_CONNECTOR_WORKPLACE_ID:-W2}
+      VSDM_CARD_TERMINAL_ID: ${VSDM_CARD_TERMINAL_ID:-KT-02}
+      VSDM_SMCB_ICCSN: ${VSDM_SMCB_ICCSN:-}
     ports:
       - "${PORT_VSDM_CLIENT:?PORT_VSDM_CLIENT missing – set it in infra/docker/.env}:80"
       - "${PORT_VSDM_CLIENT_DEBUG:?PORT_VSDM_CLIENT_DEBUG missing – set it in infra/docker/.env}:5006"
     healthcheck:
-      test: [ "CMD", "wget", "--spider", "-q", "http://127.0.0.1:80/service/status" ]
+      test: [ "CMD", "wget", "--spider", "-q", "http://127.0.0.1:80/actuator/health/readiness" ]
       interval: 10s
       timeout: 10s
       retries: 3
@@ -86,7 +71,8 @@ services:
 
   docker-tiger-proxy:
     container_name: docker-tiger-proxy
-    image: gematik1/tiger-proxy-image:4.5.0
+    # TIGER_PROXY_IMAGE z. B. für einen lokal gebauten Tiger-Branch
+    image: ${TIGER_PROXY_IMAGE:-gematik1/tiger-proxy-image:5.0.0}
     platform: linux/amd64
     profiles: [ "full", "ps-only", "backend-only" ]
     env_file:
@@ -98,14 +84,18 @@ services:
     networks:
       - testhub_network
     ports:
-      - "${PORT_BACKEND_TIGER_PROXY:?PORT_BACKEND_TIGER_PROXY missing – set it in infra/docker/.env}:8080"
+      - "${PORT_BACKEND_TIGER_PROXY:?PORT_BACKEND_TIGER_PROXY missing – set it in infra/docker/.env}:9091"
       - "${PORT_BACKEND_TIGER_PROXY_ADMIN:?PORT_BACKEND_TIGER_PROXY_ADMIN missing – set it in infra/docker/.env}:9090"
     volumes:
       - ./remoteTigerProxy:/app/tiger-config:ro
+    # Der Healthcheck des Images prüft localhost:8080. 8080 ist hier ein Proxy-Port (liana:8080), der Admin liegt auf
+    # 9091; ohne Override leitet der Proxy den Check an sich selbst weiter und blockiert.
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -T5 -qO- -Y off http://localhost:9091/actuator/health | grep UP || exit 1" ]
 
   docker-tiger-proxy-b:
     container_name: docker-tiger-proxy-b
-    image: gematik1/tiger-proxy-image:4.5.0
+    image: gematik1/tiger-proxy-image:5.0.0
     platform: linux/amd64
     profiles: [ "ip_bindung_on_demand" ]
     env_file:
@@ -117,14 +107,16 @@ services:
     networks:
       - testhub_network
     ports:
-      - "${PORT_BACKEND_TIGER_PROXY_B:?PORT_BACKEND_TIGER_PROXY_B missing – set it in infra/docker/.env}:8080"
+      - "${PORT_BACKEND_TIGER_PROXY_B:?PORT_BACKEND_TIGER_PROXY_B missing – set it in infra/docker/.env}:9091"
       - "${PORT_BACKEND_TIGER_PROXY_B_ADMIN:?PORT_BACKEND_TIGER_PROXY_B_ADMIN missing – set it in infra/docker/.env}:9090"
     volumes:
       - ./remoteTigerProxy:/app/tiger-config:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -T5 -qO- -Y off http://localhost:9091/actuator/health | grep UP || exit 1" ]
 
   canopy:
     container_name: tiger-canopy
-    image: docker.io/gematik1/tiger-canopy-image:4.5.0
+    image: docker.io/gematik1/tiger-canopy-image:5.0.0
     platform: linux/amd64
     profiles: [ "full", "ps-only", "backend-only" ]
     environment:
@@ -147,7 +139,7 @@ services:
               {"host": "vsdm-rudev.apimisc.de", "matchType": "EXACT"},
               {"host": "vsdm-tu.apimisc.de", "matchType": "EXACT"},
               {"host": "vsdm-ru.apimisc.de", "matchType": "EXACT"},
-              {"host": "card-terminal-client", "matchType": "EXACT"},
+              {"host": "liana", "matchType": "EXACT"},
               {"host": "popp-client", "matchType": "EXACT"},
               {"host": "popp-server", "matchType": "EXACT"},
               {"host": "popp-token-generator", "matchType": "EXACT"},
@@ -163,24 +155,50 @@ services:
     ports:
       - "${PORT_CANOPY:-8080}:8080"
 
-  # ==================== Default (via tiger-proxy) ====================
-
-  card-terminal-client:
+  # LIANA (Konnektor-Simulator) als Konnektor für popp-client, läuft mit jedem vsdm-client (infra/docker/liana/README.md).
+  # Clients erreichen ihn als liana:8080: Canopy löst "liana" auf den docker-tiger-proxy auf, der an liana:8080 weiterreicht.
+  liana:
+    container_name: liana
+    image: ${LIANA_IMAGE:-gematik1/liana:0.7.44}
     profiles: [ "full", "ps-only" ]
-    extends:
-      service: card-terminal-client-base
+    env_file:
+      # Zusätzliche LIANA-Variablen, z. B. KT-01 über SICCT (tools/testhub/popp.sh im LIANA-Repo)
+      - path: ${LIANA_ENV_FILE:-./liana/none.env}
+        required: false
+    environment:
+      <<: *no-proxy-env
+      # Verkehr an einen Tiger-Proxy, Standard der docker-tiger-proxy (Admin-Port 9091, im Container),
+      # sonst z. B. der lokale der Suite: http://host.docker.internal:6900. Leer schaltet den Push ab.
+      LIANA_TRACE_PUSH_URL: ${LIANA_TRACE_PUSH_URL-http://docker-tiger-proxy:9091}
+      # Karten-APDUs im Tiger-Log, true schaltet sie ein
+      LIANA_TRACE_CHANNELS_KT: ${LIANA_TRACE_CHANNELS_KT:-false}
+      LIANA_CARD_TERMINATE_SECURE_MESSAGING: ${LIANA_CARD_TERMINATE_SECURE_MESSAGING:-false}
+      # Arbeitsplatz W1 nur mit KT-01 (PoPP): Listen aus application.yaml überlagern den Default je Index,
+      # der Default des Images hat KT-01 und KT-02
+      LIANA_INFOMODEL_WORKPLACES_0__TERMINALS: KT-01
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - testhub_network
+    ports:
+      - "${PORT_LIANA:?PORT_LIANA missing – set it in infra/docker/.env}:8080"
+      - "${PORT_LIANA_TLS:?PORT_LIANA_TLS missing – set it in infra/docker/.env}:8443"
+      - "${PORT_LIANA_ADMIN:?PORT_LIANA_ADMIN missing – set it in infra/docker/.env}:9090"
     volumes:
-      - type: volume
-        source: dns-config
-        target: /etc/resolv.conf
-        read_only: true
-        volume:
-          subpath: resolv.conf
-    depends_on:
-      resolv-writer:
-        condition: service_completed_successfully
+      - ./liana/application.yaml:/work/config/application.yaml:ro
+      - ../../test/vsdm-testsuite/src/test/resources/data/cards:/opt/liana/testhub-cards:ro
+      # SMC-B aus der p12 wie beim popp-client (LIANA-220); README: Acquire SMC-B Certificate
+      - ./backend/zeta/smcb-private/smcb_private.p12:/opt/liana/smcb-private/smcb_private.p12:ro
+      # Kartenimages der Suites, gesteckt per Admin-API mit absolutem Pfad (tiger/liana.yaml: cardImageRoot)
+      - ../../test/vsdm-testsuite/src/test/resources:/opt/liana/testhub-resources:ro
+    healthcheck:
+      test: [ "CMD", "./application", "health" ]
+      start_period: 600s
+      interval: 5s
+      timeout: 5s
+      retries: 3
+
+  # ==================== Default (via tiger-proxy) ====================
 
   vsdm-client:
     profiles: [ "full", "ps-only" ]
@@ -191,15 +209,17 @@ services:
     networks:
       - testhub_network
     volumes:
-      - ./backend/zeta/smcb-private/${SMCB_FILE:-smcb_private.p12}:/tmp/zeta/smcb_private.p12:ro
       - type: volume
         source: dns-config
         target: /etc/resolv.conf
         read_only: true
         volume:
           subpath: resolv.conf
+          nocopy: true
     depends_on:
       popp-client:
+        condition: service_healthy
+      liana:
         condition: service_healthy
       resolv-writer:
         condition: service_completed_successfully

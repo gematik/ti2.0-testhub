@@ -22,7 +22,6 @@ vsdm:
   # ---- Gemeinsame Werte ----------------------------------------------------
   common:
     # Defaults: der lokale Docker-Stack aus infra/docker.
-    cardTerminalUrl: "http://${ports.host}:${ports.cardTerminalPort}"
     clientUrl: "http://${ports.host}:${ports.vsdmClientPort}"
     poppClientUrl: "http://${ports.host}:${ports.poppClientPort}"
     poppTokenGeneratorUrl: "http://${ports.host}:${ports.poppTokenGeneratorPort}"
@@ -41,7 +40,6 @@ vsdm:
   # `vsdm.common`. Diese Schluessel liest BaseHooks beim Aufbau der
   # Screenplay-Abilities.
   server:
-    cardTerminalUrl: "${vsdm.environments.${vsdm.env|${env}}.cardTerminalUrl|${vsdm.common.cardTerminalUrl}}"
     clientUrl: "${vsdm.environments.${vsdm.env|${env}}.clientUrl|${vsdm.common.clientUrl}}"
     poppClientUrl: "${vsdm.environments.${vsdm.env|${env}}.poppClientUrl|${vsdm.common.poppClientUrl}}"
     poppTokenGeneratorUrl: "${vsdm.environments.${vsdm.env|${env}}.poppTokenGeneratorUrl|${vsdm.common.poppTokenGeneratorUrl}}"

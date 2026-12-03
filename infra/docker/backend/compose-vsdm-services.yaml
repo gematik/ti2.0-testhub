@@ -169,6 +169,7 @@ services:
         read_only: true
         volume:
           subpath: resolv.conf
+          nocopy: true
     depends_on:
       vsdm-zeta-pdp-db:
         condition: service_started
@@ -176,7 +177,7 @@ services:
         condition: service_completed_successfully
     healthcheck:
       test: [ "CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000;echo -e \"GET /auth/health/live HTTP/1.1\r\nhost: localhost:9000\r\nConnection: close\r\n\r\n\" >&3;grep \"status.*UP\" <&3" ]
-      start_period: 120s
+      start_period: 600s
       interval: 5s
       timeout: 5s
       retries: 30

@@ -1,0 +1,53 @@
+app.version: 0.0.1-dev
+
+server:
+  error:
+    whitelabel.enabled: false
+    include-message: always
+  port: ${SERVER_PORT:80}
+
+management:
+  endpoint:
+    configprops:
+      show-values: always
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+
+popp:
+  # CONTACT_VIRTUAL: popp-client liest die eGK aus VIRTUAL_CARD_IMAGE_FILE;
+  # CONTACT_CONNECTOR: über den Konnektor (LIANA), Terminal per CARD_TERMINAL_ID am popp-client
+  tokenType: ${POPP_TOKEN_TYPE:CONTACT_VIRTUAL}
+  http:
+    url: ${POPP_HTTP_URL:}
+  ws:
+    url: ${POPP_WS_URL:}
+
+vsdm:
+  resourceServerUrl: ${VSDM_RESOURCE_SERVER_URL}
+  use-mock-popp-token: ${VSDM_USE_MOCK_POPP_TOKEN}
+  popp-token-generator-url: ${POPP_TOKEN_GENERATOR_URL}
+  disable-server-validation: ${VSDM_DISABLE_SERVER_VALIDATION}
+  intercept-storage: ${INTERCEPT_STORAGE}
+  # Konnektor (LIANA im Testhub): eGK und SMC-B per GetCards, ZETA-Anmeldung per ExternalAuthenticate.
+  # Eigene Variablen statt CONNECTOR_*, damit die Konnektor-Einstellungen des popp-client nicht greifen.
+  connector:
+    url: ${VSDM_CONNECTOR_URL:http://liana:8082}
+    mandant-id: ${VSDM_CONNECTOR_MANDANT_ID:M1}
+    client-system-id: ${VSDM_CONNECTOR_CLIENT_SYSTEM_ID:C1}
+    workplace-id: ${VSDM_CONNECTOR_WORKPLACE_ID:W2}
+    card-terminal-id: ${VSDM_CARD_TERMINAL_ID:KT-02}
+    # optional: SMC-B per ICCSN im ganzen Aufrufkontext statt der in card-terminal-id
+    smcb-iccsn: ${VSDM_SMCB_ICCSN:}
+
+spring:
+  ssl:
+    bundle:
+      pem:
+        client:
+          truststore:
+            certificate: "classpath:tigerProxy.pem"

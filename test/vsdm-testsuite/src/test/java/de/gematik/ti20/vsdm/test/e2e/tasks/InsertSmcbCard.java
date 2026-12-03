@@ -25,26 +25,22 @@
 package de.gematik.ti20.vsdm.test.e2e.tasks;
 
 import static net.serenitybdd.screenplay.Tasks.instrumented;
-import static org.hamcrest.Matchers.anyOf;
-import static org.hamcrest.Matchers.is;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import de.gematik.ti20.vsdm.test.e2e.abilities.CallCardClient;
-import de.gematik.ti20.vsdm.test.e2e.models.CardSlot;
+import de.gematik.liana.konnektor.Card;
+import de.gematik.ti20.vsdm.test.e2e.abilities.UseLianaTerminal;
 import de.gematik.ti20.vsdm.test.e2e.models.SmcbCardInfo;
-import io.restassured.http.ContentType;
-import io.restassured.response.Response;
-import java.io.File;
-import lombok.SneakyThrows;
+import de.gematik.ti20.vsdm.test.util.LianaTerminal;
 import net.serenitybdd.screenplay.Actor;
 import net.serenitybdd.screenplay.Task;
 
+/**
+ * Steckt eine SMC-B in das LIANA-Terminal des Primärsystems und merkt sich Slot, CardHandle,
+ * Telematik-ID und Professions-OID (aus C.HCI.AUT).
+ */
 public class InsertSmcbCard implements Task {
 
   private final String cardImage;
   private final int slot;
-
-  private static final ObjectMapper MAPPER = new ObjectMapper();
 
   public InsertSmcbCard(String cardImage, int slot) {
     this.cardImage = cardImage;
@@ -56,30 +52,22 @@ public class InsertSmcbCard implements Task {
   }
 
   @Override
-  @SneakyThrows
   public <T extends Actor> void performAs(T actor) {
-    var api = CallCardClient.as(actor);
+    var terminal = UseLianaTerminal.as(actor);
 
-    Response removeResponse = api.request().delete("/slots/" + slot);
-    removeResponse.then().statusCode(anyOf(is(204), is(404)));
-
-    Response insertResponse =
-        api.request()
-            .contentType(ContentType.XML)
-            .body(new File("src/test/resources/" + cardImage))
-            .put("/slots/" + slot);
-    insertResponse.then().statusCode(201);
-
-    CardSlot slotInfo = MAPPER.readValue(insertResponse.getBody().asString(), CardSlot.class);
+    terminal.insert(cardImage, slot);
+    Card smcb = terminal.card(slot, LianaTerminal.SMC_B);
+    var identity = terminal.smcbIdentity(smcb);
 
     actor.remember("smcbSlot", slot);
-    actor.remember("smcbId", slotInfo.getCardId());
-
-    Response infoResponse = api.request().get("/cards/" + slotInfo.getCardId() + "/smc-b-info");
-    infoResponse.then().statusCode(200);
-
-    SmcbCardInfo smcbCardInfo =
-        MAPPER.readValue(infoResponse.getBody().asString(), SmcbCardInfo.class);
-    actor.remember("smcbCardInfo", smcbCardInfo);
+    actor.remember("smcbId", smcb.handle());
+    actor.remember(
+        "smcbCardInfo",
+        new SmcbCardInfo(
+            identity.telematikId(),
+            identity.professionOid(),
+            smcb.holderName(),
+            null,
+            smcb.type()));
   }
 }

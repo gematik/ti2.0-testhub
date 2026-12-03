@@ -11,6 +11,7 @@ Infrastructure 2.0 (TI 2.0).
 - Utilize E2E tests written to validate your custom service(VSDM, PoPP)
 - Verify your custom ZETA Client can work with the official ZETA Guard
 - Connect your application to a mock TI 2.0
+- Use LIANA as a simulated Konnektor with virtual card terminals, eGK and SMC-B
 
 # Getting Started
 
@@ -52,7 +53,7 @@ For more information please refer to: [Testhub Doctor](TESTHUB_DOCTOR.md)
     ```
 3. Start Docker containers:
     ```bash
-    docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --remove-orphans
+    docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --wait --remove-orphans
     ```
 
 ### Port Configuration
@@ -64,7 +65,7 @@ refer to the
 
 ```bash
 # Example: remap VSDM server from 9130 to 19130
-PORT_VSDM_SERVER=19130 docker compose -f ./infra/docker/compose-local.yaml --profile full up -d
+PORT_VSDM_SERVER=19130 docker compose -f ./infra/docker/compose-local.yaml --profile full up -d --wait
 ```
 
 A full list of available port variables and their defaults is documented in the
@@ -94,6 +95,18 @@ To execute tests manually using IntelliJ:
 1. Install the plugins Gherkin and Cucumber for Java.
 2. [Configure IntelliJ using the Tiger manual](https://gematik.github.io/app-Tiger/Tiger-User-Manual.html#intellij)
 3. Locate your desired test case and run it in IntelliJ
+
+## LIANA (Konnektor Simulator)
+
+Konnektor and cards come from [LIANA](https://hub.docker.com/r/gematik1/liana), gematik's Konnektor simulator. It
+runs as service `liana` in the profiles `full` and `ps-only` and offers the Konnektor services (`connector.sds`, SOAP)
+with virtual card terminals holding eGK and SMC-B. LIANA creates the SMC-B from your `smcb_private.p12`, so no card
+reader or hardware Konnektor is needed. Cards are inserted and removed in the Control Center at http://localhost:9090/
+or through its Admin API; LIANA's traffic appears in the Tiger log.
+
+To connect your own Primärsystem to LIANA, see
+[Use LIANA as Konnektor](https://gematik.github.io/ti2.0-testhub/#lianaKonnektor) in the user manual. Ports, volumes
+and configuration of the service: [infra/docker/liana/README.md](./infra/docker/liana/README.md).
 
 # Release Notes
 

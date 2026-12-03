@@ -1,9 +1,19 @@
-# FROM simsvc-base-jdk
 FROM amazoncorretto:21-alpine-jdk
 
 # Required so we can change the build context to include public-test-data/ from the
 # repository root.
 ARG MODULE_PATH=server/vsdm-server-simservice
+
+# Git Args
+ARG COMMIT_HASH
+ARG VERSION
+
+LABEL de.gematik.vendor="gematik GmbH" \
+      maintainer="software-development@gematik.de" \
+      de.gematik.app="vsdm-server-simservice" \
+      de.gematik.git-repo-name="https://github.com/gematik/ti2.0-testhub" \
+      de.gematik.commit-sha=$COMMIT_HASH \
+      de.gematik.version=$VERSION
 
 WORKDIR /app
 

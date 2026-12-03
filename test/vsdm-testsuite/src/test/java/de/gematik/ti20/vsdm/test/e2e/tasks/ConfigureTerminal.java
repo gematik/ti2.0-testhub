@@ -24,16 +24,23 @@
  */
 package de.gematik.ti20.vsdm.test.e2e.tasks;
 
-import static de.gematik.ti20.vsdm.test.util.ClasspathUtils.loadClasspathRessourceWithTigerResolving;
 import static net.serenitybdd.screenplay.Tasks.instrumented;
 
-import de.gematik.ti20.vsdm.test.e2e.abilities.CallVsdmClient;
-import io.restassured.http.ContentType;
-import io.restassured.response.Response;
+import de.gematik.ti20.vsdm.test.e2e.abilities.UseLianaTerminal;
+import de.gematik.ti20.vsdm.test.util.LianaTerminal;
 import net.serenitybdd.screenplay.Actor;
 import net.serenitybdd.screenplay.Task;
 
+/**
+ * Grundzustand des LIANA-Terminals des Primärsystems: Slot 1 mit der SMC-B zu smcb_private.p12 (so
+ * startet LIANA), Slot 2 für die eGK leer. Der vsdm-client liest Karten über den Konnektor und
+ * braucht keine eigene Terminal-Konfiguration mehr.
+ */
 public class ConfigureTerminal implements Task {
+
+  static final int SMCB_SLOT = 1;
+  static final int EGK_SLOT = 2;
+  static final String DEFAULT_SMCB_IMAGE = LianaTerminal.SMCB_PRIVATE;
 
   public static ConfigureTerminal withDefaultConfig() {
     return instrumented(ConfigureTerminal.class);
@@ -41,15 +48,12 @@ public class ConfigureTerminal implements Task {
 
   @Override
   public <T extends Actor> void performAs(T actor) {
-    var api = CallVsdmClient.as(actor);
+    var terminal = UseLianaTerminal.as(actor);
 
-    Response response =
-        api.request()
-            .contentType(ContentType.JSON)
-            .body(loadClasspathRessourceWithTigerResolving("data/cards/terminal.json"))
-            .put("/client/config/terminal");
-
-    response.then().statusCode(200);
+    terminal.remove(EGK_SLOT);
+    if (terminal.isEmpty(SMCB_SLOT)) {
+      terminal.insert(DEFAULT_SMCB_IMAGE, SMCB_SLOT);
+    }
 
     actor.remember("terminalConfigured", true);
   }

@@ -89,6 +89,38 @@ Vom Root-Verzeichnis (ti2.0-testhub/) aus:
   -Dcucumber.filter.tags="@PRODUKT:ZT_Cluster and not @Ignore"
 ```
 
+## Test-Kataloge (`zeta-test-catalogues`)
+
+Die Jenkins-Pipeline `jenkinsfiles/Zeta-Tests.jenkinsfile` wählt die auszuführenden Tests über den Parameter
+`Test Type`. Jeder Wert entspricht dem Dateinamen eines Katalogs in `zeta-test-catalogues/` (ohne `.yaml`):
+
+| Test Type | Katalog | Auswahl |
+|-----------|---------|---------|
+| `regression-full` | `regression-full.yaml` | Tag-Filter `@PRODUKT:ZT_Cluster and not @Ignore` |
+| `regression-policies` | `regression-policies.yaml` | Tag `@policy_updateability` |
+| `vsdm-zulassung` | `vsdm-zulassung.yaml` | Liste von `@TCID:`-Tags (VSDM-Zulassung) |
+
+Aufbau eines Katalogs (mindestens `tags` oder `tcids`, beide werden mit `or` kombiniert):
+
+```yaml
+tags:            # Cucumber-Tag-Ausdrücke
+  - "@policy_updateability"
+tcids:           # Test-Case-IDs, entsprechen @TCID:<ID> an den Szenarien
+  - ZETA_CLIENT_REGISTRATION_MAIN
+```
+
+Einen neuen Katalog anlegen: YAML-Datei in `zeta-test-catalogues/` erstellen und den Dateinamen (ohne Endung) in der
+`choices`-Liste von `Test Type` im Jenkinsfile ergänzen. Die Pipeline schreibt die gewählten TCIDs ins Konsolenlog.
+Mit `Enable Polarion Upload` werden nur die ausgeführten Szenarien nach Polarion hochgeladen. Das Einlesen der
+Kataloge (`readYaml`) benötigt das Jenkins-Plugin „Pipeline Utility Steps“.
+
+Lokal entspricht dies dem Filter des jeweiligen Katalogs, z. B.:
+
+```bash
+./mvnw -pl test/zeta-testsuite clean verify -Dskip.inttests=false \
+  -Dcucumber.filter.tags="@TCID:ZETA_CLIENT_REGISTRATION_MAIN or @TCID:ZETA_AUTH_HEADER_MISSING"
+```
+
 ## Hardware-Tests (`features-hardware`)
 
 Szenarien, die physische Geräte benötigen (z. B. einen echten Konnektor mit SMC-B), liegen im Verzeichnis
@@ -125,7 +157,7 @@ Vor dem Starten der Tests muss der Docker Stack mit dem entsprechenden vsdm-clie
 docker compose -f ./infra/docker/compose-local.yaml \
   --env-file=./infra/docker/.env \
   --env-file=./infra/docker/env-private/tk/.tk-ru-rise.env \
-  --profile full up -d --remove-orphans
+  --profile full up -d --wait --remove-orphans
 ```
 
 ### TK-TU
@@ -133,7 +165,7 @@ docker compose -f ./infra/docker/compose-local.yaml \
 docker compose -f ./infra/docker/compose-local.yaml \
   --env-file=./infra/docker/.env \
   --env-file=./infra/docker/env-private/tk/.tk-tu-rise.env \
-  --profile full up -d --remove-orphans
+  --profile full up -d --wait --remove-orphans
 ```
 
 ### Arvato-RU
@@ -141,7 +173,7 @@ docker compose -f ./infra/docker/compose-local.yaml \
 docker compose -f ./infra/docker/compose-local.yaml \
   --env-file=./infra/docker/.env \
   --env-file=./infra/docker/env-private/tk/.arvato-ru-rise.env \
-  --profile full up -d --remove-orphans
+  --profile full up -d --wait --remove-orphans
 ```
 
 ### Arvato-TU
@@ -149,7 +181,7 @@ docker compose -f ./infra/docker/compose-local.yaml \
 docker compose -f ./infra/docker/compose-local.yaml \
   --env-file=./infra/docker/.env \
   --env-file=./infra/docker/env-private/arvato/.arvato-tu-rise.env \
-  --profile full up -d --remove-orphans
+  --profile full up -d --wait --remove-orphans
 ```
 
 ## Testausführung gegen ein VSDM 2.0 Fachdienst

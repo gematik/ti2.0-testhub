@@ -15,8 +15,7 @@ Funktionalität: IP-Bindung des Access-Tokens an die Quell-IP des Token-Requests
     Und TGR lösche alle default headers
     Und TGR setze den default header "If-None-Match" auf den Wert "0"
     Und TGR setze lokale Variable "vsdmClientUrl" auf "http://127.0.0.1:${ports.vsdmClientPort}"
-    Und das Kartenterminal "ws://card-terminal-client" ist am VSDM-Client konfiguriert
-    Und die Karte "test/vsdm-testsuite/src/test/resources/private/smcb/smcbCardImage.xml" ist in Slot 1 des Kartenterminals geladen
+    Und die Karte "smcb_private" ist in Slot 1 des Kartenterminals geladen
     Und die Karte "test/vsdm-testsuite/src/test/resources/data/cards/egkCardImage.xml" ist in Slot 2 des Kartenterminals geladen
     # VSD-Daten-Cache vor jedem Szenario leeren, damit immer ein neuer PEP-Aufruf stattfindet.
     Und TGR sende eine leere DELETE Anfrage an "http://127.0.0.1:${ports.vsdmClientPort}/client/test/vsdmData"
