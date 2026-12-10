@@ -7,7 +7,7 @@
     <parent>
         <groupId>de.gematik</groupId>
         <artifactId>testhub</artifactId>
-        <version>3.27.0</version>
+        <version>3.28.0</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
@@ -171,7 +171,7 @@
                     <plugin>
                         <groupId>de.gematik</groupId>
                         <artifactId>gematik-polarion-maven-plugin</artifactId>
-                        <version>3.1.1-224</version>
+                        <version>3.1.4</version>
                         <executions>
                             <execution>
                                 <goals>
@@ -195,7 +195,7 @@
                     <plugin>
                         <groupId>de.gematik</groupId>
                         <artifactId>gematik-polarion-maven-plugin</artifactId>
-                        <version>3.1.1-224</version>
+                        <version>3.1.4</version>
                         <executions>
                             <execution>
                                 <id>sync</id>
@@ -224,7 +224,7 @@
                     <plugin>
                         <groupId>de.gematik</groupId>
                         <artifactId>gematik-polarion-maven-plugin</artifactId>
-                        <version>3.1.1-224</version>
+                        <version>3.1.4</version>
                         <executions>
                             <execution>
                                 <id>upload</id>

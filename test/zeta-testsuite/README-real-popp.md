@@ -42,8 +42,12 @@ Unterstützte Blöcke:
 |--------------|---|
 | `local`      | Lokaler Docker-Mock (PDP/Keycloak und PoPP-Server laufen lokal) — greift bei der Default-Stufe `env=local` |
 | `popp-rudev` | Echter PoPP-Server `popp.dev.poppservice.de` (RU-DEV) |
-| `vsdm-tu`    | Echter VSDM 2.0 Fachdienst `vsdm-test.tk.de` (TU) |
-| `vsdm-rudev` | Echter VSDM 2.0 Fachdienst `vsdm-dev.tk.de` (RU-DEV) |
+| `vsdm-tu-tk` | VSDM 2.0 Fachdienst bei TK `vsdm-test.tk.de` (TU) |
+| `vsdm-ru-tk` | VSDM 2.0 Fachdienst bei TK `vsdm-dev.tk.de` (RU-DEV) |
+| `vsdm-tu-arvato` | VSDM 2.0 Fachdienst bei Arvato `dienst.vsdd2.tu.service-ti.de` (TU) |
+| `vsdm-ru-arvato` | VSDM 2.0 Fachdienst bei Arvato `dienst.vsdd2.ru.service-ti.de` (RU) |
+| `vsdm-tu-aoks` | VSDM 2.0 Fachdienst bei AOK Systems `vsdm-tu.apimisc.de` (TU) |
+| `vsdm-ru-aoks` | VSDM 2.0 Fachdienst bei AOK Systems `vsdm-ru.apimisc.de` (RU) |
 | `custom`     | Ad-hoc-Ziel; setzt nur die Domain, siehe unten |
 
 Umschalten (höchste Priorität zuerst):
@@ -126,14 +130,10 @@ test/zeta-testsuite/src/test/java/de/gematik/zeta/config/PoPpConfig.java
 ```
 
 ```java
-PoPpConfig.tokenUrl();       // zeta.server.pdp.tokenUrl
-PoPpConfig.issuer();         // zeta.server.pdp.issuer
-PoPpConfig.dcrUrl();         // zeta.server.pdp.dcrUrl
-PoPpConfig.nonceUrl();       // zeta.server.pdp.nonceUrl
-PoPpConfig.jwksUrl();        // zeta.server.pdp.jwksUrl
-PoPpConfig.smcbAudience();   // zeta.server.pdp.smcbAudience
-PoPpConfig.poppClientUrl();  // zeta.server.poppClient.url
-PoPpConfig.pepUrl();         // zeta.server.pep.url
+PoPpConfig.tokenUrl();                 // zeta.server.pdp.tokenUrl
+PoPpConfig.dcrUrl();                   // zeta.server.pdp.dcrUrl
+PoPpConfig.smcbAudience();             // zeta.server.pdp.smcbAudience
+PoPpConfig.clientAssertionAudience();  // zeta.server.pdp.clientAssertionAud
 ```
 
 `PoPpConfig` hält selbst **keine** URLs — es liest ausschließlich die `zeta.server.*`-Schlüssel, die aus `tiger/zeta-environments.yaml` abgeleitet werden. Damit gibt es eine einzige Quelle der Wahrheit, und Tiger berücksichtigt automatisch System-Properties und Umgebungsvariablen.

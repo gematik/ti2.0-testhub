@@ -21,7 +21,7 @@ services:
 
   popp-client:
     container_name: popp-client
-    image: gematik1/popp-client:2.11.0
+    image: gematik1/popp-client:2.12.0
     platform: linux/amd64
     profiles: [ "full", "ps-only" ]
     env_file:
@@ -91,7 +91,7 @@ services:
 
   popp-server:
     container_name: popp-server
-    image: gematik1/popp-server:2.11.0
+    image: gematik1/popp-server:2.12.0
     platform: linux/amd64
     profiles: [ "full", "backend-only" ]
     env_file:

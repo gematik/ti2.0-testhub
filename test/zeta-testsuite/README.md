@@ -40,13 +40,17 @@ kommen zwei Achsen zusammen — die Stufe **und** welcher der beiden ZETA-Guards
 
 Unterstützte Blöcke:
 
-| Block        | Bedeutung                                                              | Stufe   |
-|--------------|------------------------------------------------------------------------|---------|
-| `local`      | Lokaler Docker-Mock (PDP/Keycloak und PoPP-Server laufen lokal)         | `local` |
-| `popp-rudev` | Echter PoPP-Server `popp.dev.poppservice.de` (RU-DEV)                  | RU-DEV  |
-| `vsdm-tu`    | Echter VSDM 2.0 Fachdienst `vsdm-test.tk.de` (TU)                      | TU      |
-| `vsdm-rudev` | Echter VSDM 2.0 Fachdienst `vsdm-dev.tk.de` (RU-DEV)                   | RU-DEV  |
-| `custom`     | Ad-hoc-Ziel — setzt bewusst nur die Domain, siehe unten                 | –       |
+| Block            | Bedeutung                                                                   | Stufe   |
+|------------------|-----------------------------------------------------------------------------|---------|
+| `local`          | Lokaler Docker-Mock (PDP/Keycloak und PoPP-Server laufen lokal)                | `local` |
+| `popp-rudev`     | Echter PoPP-Server `popp.dev.poppservice.de`                                   | RU-DEV  |
+| `vsdm-tu-tk`     | VSDM 2.0 Fachdienst bei TK `vsdm-test.tk.de`                                   | TU      |
+| `vsdm-ru-tk`     | VSDM 2.0 Fachdienst bei TK `vsdm-dev.tk.de`                                    | RU-DEV  |
+| `vsdm-tu-arvato` | VSDM 2.0 Fachdienst bei Arvato `dienst.vsdd2.tu.service-ti.de`                  | TU      |
+| `vsdm-ru-arvato` | VSDM 2.0 Fachdienst bei Arvato `dienst.vsdd2.ru.service-ti.de`                  | RU      |
+| `vsdm-tu-aoks`   | VSDM 2.0 Fachdienst bei AOK Systems (AOKS) `vsdm-tu.apimisc.de`                 | TU      |
+| `vsdm-ru-aoks`   | VSDM 2.0 Fachdienst bei AOK Systems (AOKS) `vsdm-ru.apimisc.de`                 | RU      |
+| `custom`        | Ad-hoc-Ziel — setzt bewusst nur die Domain, siehe unten                       | –       |
 
 `local` ist der einzige Block, der zugleich ein Stufenname ist — deshalb greift der Default
 `env=local` bei ZETA ohne Zutun. Wer `-Denv=ru-dev` oder `-Denv=tu` setzt und die ZETA-Suite laufen
@@ -70,10 +74,10 @@ Umschalten (höchste Priorität zuerst):
 
 ```bash
 # 1. System-Property beim Testlauf
-./mvnw -pl test/zeta-testsuite clean verify -Dskip.inttests=false -Dzeta.env=vsdm-tu
+./mvnw -pl test/zeta-testsuite clean verify -Dskip.inttests=false -Dzeta.env=vsdm-tu-tk
 
 # 2. Umgebungsvariable
-export ZETA_ENV=vsdm-tu
+export ZETA_ENV=vsdm-tu-tk
 
 # 3. Ohne zeta.env: die Stufe aus `env` (Default `local` in tiger/flags.yaml)
 ```
@@ -142,7 +146,7 @@ Die jeweiligen Voraussetzungen und den Startbefehl beschreibt der Kommentar am S
 
 
 Die Datei `tiger/zeta-environments.yaml` enthält die Konfigurationen
-für die Ausführung der ZETA-Tests gegen einen echten VSDM 2.0 Server in der RU-DEV/TU Umgebung.
+für die Ausführung der ZETA-Tests gegen einen echten VSDM 2.0 Server in der RU-DEV/RU/TU Umgebung.
 Die Testsuite kann mit dem Tag-Filter `@PRODUKT:VSDM_2_FD` gestartet werden, 
 um nur die Tests auszuführen, die für die Kommunikation mit dem VSDM 2.0 Server relevant sind. 
 Alle anderen Tests werden mit `not @local` ausgeschlossen, da sie nur gegen die lokale Testumgebung laufen. 
@@ -172,7 +176,7 @@ docker compose -f ./infra/docker/compose-local.yaml \
 ```bash
 docker compose -f ./infra/docker/compose-local.yaml \
   --env-file=./infra/docker/.env \
-  --env-file=./infra/docker/env-private/tk/.arvato-ru-rise.env \
+  --env-file=./infra/docker/env-private/arvato/.arvato-ru-rise.env \
   --profile full up -d --wait --remove-orphans
 ```
 
@@ -184,17 +188,49 @@ docker compose -f ./infra/docker/compose-local.yaml \
   --profile full up -d --wait --remove-orphans
 ```
 
-## Testausführung gegen ein VSDM 2.0 Fachdienst
-Vom Root-Verzeichnis (ti2.0-testhub/) aus:
+### AOKS-RU
+```bash
+docker compose -f ./infra/docker/compose-local.yaml \
+  --env-file=./infra/docker/.env \
+  --env-file=./infra/docker/env-private/aoks/.aoks-ru-rise.env \
+  --profile full up -d --wait --remove-orphans
+```
+
+### AOKS-TU
+```bash
+docker compose -f ./infra/docker/compose-local.yaml \
+  --env-file=./infra/docker/.env \
+  --env-file=./infra/docker/env-private/aoks/.aoks-tu-rise.env \
+  --profile full up -d --wait --remove-orphans
+```
+
+Die AOKS-Setups verwenden die bereits für die VSDM-Testsuite hinterlegten Docker-Umgebungsdateien
+und eGK-Testdaten. Der PoPP-Client verbindet sich in der TU mit `popp.test.poppservice.de`,
+in der RU mit `popp.ref.poppservice.de`. Weitere Varianten (PTG/Policy) beschreibt die
+[AOKS-Anleitung der VSDM-Testsuite im internen GitLab](https://gitlab.prod.ccs.gematik.solutions/ti20/ti2.0-testhub/-/blob/main/test/vsdm-testsuite/doc/internal/HOWTO-AOKS.md).
+
+## Testausführung gegen einen VSDM 2.0 Fachdienst
+Vom Root-Verzeichnis (ti2.0-testhub/) aus, passend zum zuvor gestarteten Docker-Setup:
+
+| Docker-Setup | `zeta.env` |
+|--------------|------------|
+| TK-RU        | `vsdm-ru-tk` |
+| TK-TU        | `vsdm-tu-tk` |
+| Arvato-RU    | `vsdm-ru-arvato` |
+| Arvato-TU    | `vsdm-tu-arvato` |
+| AOKS-RU      | `vsdm-ru-aoks` |
+| AOKS-TU      | `vsdm-tu-aoks` |
+
+Beispiel AOKS-TU:
 
 ```bash
 ./mvnw -pl test/zeta-testsuite clean verify \
   -Dskip.inttests=false \
   -Dcucumber.filter.tags="(@PRODUKT:VSDM_2_FD or @PRODUKT:Anb_FD_VSDM) and not @local and not @Ignore" \
-  -Dzeta.env=vsdm-tu
+  -Dzeta.env=vsdm-tu-aoks
 ```
 
-
+Für AOKS-RU denselben Aufruf mit `-Dzeta.env=vsdm-ru-aoks` verwenden.
 
 ## Weiterführende Informationen
 

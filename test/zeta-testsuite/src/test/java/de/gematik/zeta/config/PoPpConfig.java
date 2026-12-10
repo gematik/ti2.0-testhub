@@ -25,10 +25,9 @@
 package de.gematik.zeta.config;
 
 import de.gematik.test.tiger.common.config.TigerGlobalConfiguration;
-import lombok.extern.slf4j.Slf4j;
 
 /**
- * Zentraler, typisierter Zugriff auf alle PoPP-/PDP-Endpunkte der Testsuite.
+ * Typisierter Zugriff auf die PDP-Konfiguration der Java-Testschritte.
  *
  * <p>Die Klasse hält selbst KEINE URLs vor. Sie liest ausschließlich die in {@code
  * tiger/zeta-environments.yaml} definierten Schlüssel ({@code zeta.server.*}), die dort wiederum
@@ -48,7 +47,6 @@ import lombok.extern.slf4j.Slf4j;
  * <p>Alle Getter lösen die Werte <b>lazy</b> auf, damit der Schalter auch dann greift, wenn die
  * Tiger-Konfiguration erst nach dem Laden dieser Klasse initialisiert wird.
  */
-@Slf4j
 public final class PoPpConfig {
 
   private PoPpConfig() {
@@ -62,29 +60,9 @@ public final class PoPpConfig {
     return resolve("zeta.server.pdp.tokenUrl");
   }
 
-  /** Erwarteter Issuer des PDP (Realm-URL). */
-  public static String issuer() {
-    return resolve("zeta.server.pdp.issuer");
-  }
-
-  /** Realm-Basis-URL des PDP (Grundlage für DCR-, JWKS- und Nonce-Endpunkt). */
-  public static String realmUrl() {
-    return resolve("zeta.server.pdp.realmUrl");
-  }
-
   /** Dynamic-Client-Registration-Endpoint. */
   public static String dcrUrl() {
     return resolve("zeta.server.pdp.dcrUrl");
-  }
-
-  /** JWKS-Endpoint des PDP. */
-  public static String jwksUrl() {
-    return resolve("zeta.server.pdp.jwksUrl");
-  }
-
-  /** ZETA-Guard-Nonce-Endpoint. */
-  public static String nonceUrl() {
-    return resolve("zeta.server.pdp.nonceUrl");
   }
 
   /** Audience für das SMC-B-Subject-Token. */
@@ -100,23 +78,6 @@ public final class PoPpConfig {
    */
   public static String clientAssertionAudience() {
     return resolve("zeta.server.pdp.clientAssertionAud");
-  }
-
-  // ======= PoPP-Client / PEP =======
-
-  /** Basis-URL des lokalen PoPP-Clients. */
-  public static String poppClientUrl() {
-    return resolve("zeta.server.poppClient.url");
-  }
-
-  /** Token-Endpoint des lokalen PoPP-Clients. */
-  public static String poppClientTokenEndpoint() {
-    return poppClientUrl() + "/token";
-  }
-
-  /** Basis-URL des PEP. */
-  public static String pepUrl() {
-    return resolve("zeta.server.pep.url");
   }
 
   // ======= Helper =======
@@ -145,13 +106,14 @@ public final class PoPpConfig {
               + value
               + "'. Fuer "
               + activeEnvDescription()
-              + " gibt es keinen ZETA-Block. Verfuegbar sind: local, popp-rudev, vsdm-tu,"
-              + " vsdm-rudev, custom — waehle einen davon mit -Dzeta.env=<blockname>.");
+              + " gibt es keinen ZETA-Block. Verfuegbar sind: local, popp-rudev, vsdm-tu-tk,"
+              + " vsdm-ru-tk, vsdm-tu-arvato, vsdm-ru-arvato, vsdm-tu-aoks, vsdm-ru-aoks,"
+              + " custom — waehle einen davon mit -Dzeta.env=<blockname>.");
     }
     return value;
   }
 
-  /** Beschreibt, welcher Block gerade gesucht wird — fuer Fehlermeldungen und Logging. */
+  /** Beschreibt den gesuchten Block für die Fehlermeldung. */
   private static String activeEnvDescription() {
     // readString(key) wirft, wenn der Schluessel fehlt — und `zeta.env` fehlt im Normalfall,
     // weil die Stufe dann aus `env` kommt. Deshalb hier die Variante mit Default.
@@ -159,20 +121,5 @@ public final class PoPpConfig {
     return zetaEnv.isBlank()
         ? "env=" + TigerGlobalConfiguration.readString("env", "<nicht gesetzt>")
         : "zeta.env=" + zetaEnv;
-  }
-
-  /** Loggt die aktuell aufgelöste Konfiguration (Debug-Hilfe). */
-  public static void logConfiguration() {
-    log.info("========== PoPpConfig ({}) ==========", activeEnvDescription());
-    log.info("PDP Realm URL : {}", realmUrl());
-    log.info("Token Endpoint: {}", tokenUrl());
-    log.info("Issuer        : {}", issuer());
-    log.info("DCR Endpoint  : {}", dcrUrl());
-    log.info("JWKS Endpoint : {}", jwksUrl());
-    log.info("Nonce Endpoint: {}", nonceUrl());
-    log.info("SMC-B Audience: {}", smcbAudience());
-    log.info("PoPP Client   : {}", poppClientUrl());
-    log.info("PEP URL       : {}", pepUrl());
-    log.info("==============================================");
   }
 }
