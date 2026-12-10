@@ -2,6 +2,13 @@
 
 # Release Notes TI 2.0 TestHub
 
+## Release 3.28.0
+
+- TESTHUB-337: Update PoPP components to 2.12.0 (ZETA PEP image (ngx_pep) from 1.3.6 to 2.0.1 and ZETA PDP image (keycloak-zeta) from 1.3.5 to 2.0.2)
+- ZTI-5101: Added config and documentation for AOK
+
+### Changes
+
 ## Release 3.27.0
 
 ### Changes

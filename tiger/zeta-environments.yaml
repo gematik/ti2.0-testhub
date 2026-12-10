@@ -7,8 +7,8 @@
 #  beiden ZETA-Guards gemeint ist (popp-zeta-* oder vsdm-zeta-* im Docker-Stack).
 #
 #     -Denv=local                 Stufe für alle Produkte (Default)
-#     -Dzeta.env=vsdm-tu          übersteuert nur den ZETA-Flow
-#     export ZETA_ENV=vsdm-tu     dasselbe als Umgebungsvariable
+#     -Dzeta.env=vsdm-tu-tk       übersteuert nur den ZETA-Flow
+#     export ZETA_ENV=vsdm-tu-tk  dasselbe als Umgebungsvariable
 #
 #  Einzelnes Ziel überschreiben, ohne einen neuen Block anzulegen:
 #     -Dzeta.env=custom -Dzeta.server.domain=https://vsdm-test.tk.de
@@ -24,6 +24,8 @@
 #     vsdm-ru-tk  = VSDM 2.0 Fachdienst RU-DEV (vsdm-dev.tk.de)
 #     vsdm-tu-arvato = VSDM 2.0 Fachdienst TU bei Arvato (dienst.vsdd2.tu.service-ti.de)
 #     vsdm-ru-arvato = VSDM 2.0 Fachdienst RU bei Arvato (dienst.vsdd2.ru.service-ti.de)
+#     vsdm-tu-aoks = VSDM 2.0 Fachdienst TU bei AOK Systems (vsdm-tu.apimisc.de)
+#     vsdm-ru-aoks = VSDM 2.0 Fachdienst RU bei AOK Systems (vsdm-ru.apimisc.de)
 #     custom      = Ad-hoc-Ziel, nur zusammen mit -Dzeta.server.domain=...
 #
 #  Ausser `local` traegt kein Block einen Stufennamen. Wer -Denv=ru-dev oder
@@ -42,7 +44,7 @@ zeta:
   # popp-environments.yaml / vsdm-environments.yaml für dasselbe Muster).
   common:
     # Lokaler Mock-Token-Generator aus infra/docker. Alle TU-Umgebungen (lokal
-    # UND real, egal ob TK oder Arvato) haben keinen echten PoPP-Token-
+    # UND real, egal ob TK, Arvato oder AOKS) haben keinen echten PoPP-Token-
     # Generator, deshalb bleibt dieser Default auch dort bestehen.
     poppTokenGeneratorUrl: "http://${ports.host}:${ports.poppTokenGeneratorPort}"
     # TLS-Ziel des lokalen VSDM-Guards (nur für local/custom relevant).
@@ -108,6 +110,18 @@ zeta:
       domain: "https://dienst.vsdd2.ru.service-ti.de"
       poppTokenGeneratorUrl: "wss://popp.ref.poppservice.de/popp/practitioner/api/v1/token-generation-ehc"
       tlsHost: "popp.ref.poppservice.de"
+      # pepUrl: siehe zeta.server.pep.url-Fallback (identisch zu domain).
+
+    vsdm-tu-aoks:
+      domain: "https://vsdm-tu.apimisc.de"
+      tlsHost: "${zeta.environments.vsdm-tu-tk.tlsHost}"
+      # pepUrl/poppTokenGeneratorUrl: siehe Fallbacks (identisch zu domain
+      # bzw. zeta.common; kein echter Token-Generator in TU).
+
+    vsdm-ru-aoks:
+      domain: "https://vsdm-ru.apimisc.de"
+      poppTokenGeneratorUrl: "${zeta.environments.vsdm-ru-arvato.poppTokenGeneratorUrl}"
+      tlsHost: "${zeta.environments.vsdm-ru-arvato.tlsHost}"
       # pepUrl: siehe zeta.server.pep.url-Fallback (identisch zu domain).
 
   # ---- Abgeleitete Werte ---------------------------------------------------
