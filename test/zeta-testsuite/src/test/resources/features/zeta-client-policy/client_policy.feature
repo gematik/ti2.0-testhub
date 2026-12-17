@@ -5,8 +5,6 @@
 @PRODUKT:ZT_Cluster
 @PRODUKT:PoPP_Service
 @PRODUKT:Anb_PoPP_Service
-@PRODUKT:VSDM_2_FD
-@PRODUKT:Anb_FD_VSDM
 
 Funktionalität: Client-Registrierungs-Policy und OPA-Integration (Policy-Ablehnungen und -Erlaubnis)
 

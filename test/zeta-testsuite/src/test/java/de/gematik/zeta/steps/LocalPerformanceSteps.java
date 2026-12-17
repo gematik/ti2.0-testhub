@@ -70,7 +70,13 @@ public class LocalPerformanceSteps {
         resolvedUrl);
 
     try (var executor = Executors.newFixedThreadPool(threads);
-        var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()) {
+        // Ohne Proxy: Sonst läuft die Last über den aufzeichnenden lokalen Tiger-Proxy, der in
+        // Jenkins bei 500 parallelen Anfragen minutenlang stehen bleibt und die Messung verfälscht.
+        var client =
+            HttpClient.newBuilder()
+                .proxy(HttpClient.Builder.NO_PROXY)
+                .connectTimeout(Duration.ofSeconds(10))
+                .build()) {
 
       var request =
           HttpRequest.newBuilder()

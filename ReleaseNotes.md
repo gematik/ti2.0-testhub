@@ -2,6 +2,11 @@
 
 # Release Notes TI 2.0 TestHub
 
+## Release 3.29.0
+
+- TESTHUB-329: Update ZetaSDK to 2.0.10 and ZetaGuards to 2.0.2 for vsdm and popp components
+- TESTHUB-338: Update PoPP components to 2.12.1
+
 ## Release 3.28.0
 
 - TESTHUB-337: Update PoPP components to 2.12.0 (ZETA PEP image (ngx_pep) from 1.3.6 to 2.0.1 and ZETA PDP image (keycloak-zeta) from 1.3.5 to 2.0.2)
