@@ -56,6 +56,8 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import de.gematik.test.tiger.common.config.TigerGlobalConfiguration;
 import de.gematik.zeta.config.PoPpConfig;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
@@ -76,6 +78,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import java.util.UUID;
+import java.util.zip.GZIPInputStream;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
@@ -888,12 +891,25 @@ public class ZetaJwtTestFactory {
         TigerGlobalConfiguration.resolvePlaceholders(target.tokenUrlPlaceholder)
             .replaceAll("/protocol/openid-connect/token$", "/zeta-guard-nonce");
     RestTemplate rt = proxyFactory != null ? new RestTemplate(proxyFactory) : new RestTemplate();
-    ResponseEntity<String> response = rt.getForEntity(URI.create(nonceUrl), String.class);
+    ResponseEntity<byte[]> response = rt.getForEntity(URI.create(nonceUrl), byte[].class);
     if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
       throw new AssertionError(
           "Failed to fetch nonce from " + nonceUrl + ": " + response.getStatusCode());
     }
-    return response.getBody().trim();
+    return decodeNonceBody(response.getBody());
+  }
+
+  // WAFs in front of real ZETA Guards (e.g. Myra) gzip the body even when the client sent no
+  // Accept-Encoding, and HttpURLConnection does not decompress it.
+  private static String decodeNonceBody(byte[] body) {
+    boolean gzipped = body.length > 2 && (body[0] & 0xFF) == 0x1F && (body[1] & 0xFF) == 0x8B;
+    try {
+      byte[] plain =
+          gzipped ? new GZIPInputStream(new ByteArrayInputStream(body)).readAllBytes() : body;
+      return new String(plain, StandardCharsets.UTF_8).trim();
+    } catch (IOException e) {
+      throw new AssertionError("Failed to decode nonce response: " + e.getMessage(), e);
+    }
   }
 
   /** Generates or retrieves a cached EC key pair (secp256r1 / P-256) for the client. */

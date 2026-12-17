@@ -65,6 +65,6 @@ Funktionalität: Telemetrie & Observability - Erfassung von 4xx-Fehlern im OpenT
     # ("http.request.method"/"url.path" statt der beim nginx-PEP verwendeten "http.method"/"http.target").
     Und die folgenden Telemetrie-Attribute sind in den Logs des Containers "otel-collector" vorhanden:
       | service.name: Str(popp-zeta-pdp)                     |
-      | service.version: Str(1.3.1)                          |
+      | service.version: Str(1.3.5)                          |
       | http.request.method: Str(POST)                       |
       | url.path: Str(${zeta.paths.vsdm.tokenEndpointPath})  |

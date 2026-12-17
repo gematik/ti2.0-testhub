@@ -56,8 +56,7 @@ import org.springframework.web.client.RestTemplate;
 public class TigerProxyRedirectSteps {
 
   private static final String DOCKER_TIGER_PROXY_B_SERVICE = "docker-tiger-proxy-b";
-  private static final String DOCKER_TIGER_PROXY_B_ADMIN_HEALTH_URL =
-      "http://${ports.host}:${ports.remoteTigerProxyBAdminPort}/route";
+  private static final String DOCKER_TIGER_PROXY_B_INTERNAL_PORT = "9091";
 
   private final List<String[]> activeOverrides = new ArrayList<>();
   private final RestTemplate restTemplate = new RestTemplate();
@@ -72,10 +71,12 @@ public class TigerProxyRedirectSteps {
           + " umgeleitet")
   @Then("The hostname {string} is redirected in container {string} to the IP of container {string}")
   public void redirectHostnameToContainer(
-      String hostname, String container, String targetContainer) {
-    if (DOCKER_TIGER_PROXY_B_SERVICE.equals(targetContainer)) {
+      String hostname, String logicalContainer, String logicalTargetContainer) {
+    if (DOCKER_TIGER_PROXY_B_SERVICE.equals(logicalTargetContainer)) {
       ensureDockerTigerProxyBRunning();
     }
+    String container = containerName(logicalContainer);
+    String targetContainer = containerName(logicalTargetContainer);
     String targetIp = resolveContainerIp(targetContainer);
     assertThat(targetIp).as("Docker network IP of container '%s'", targetContainer).isNotBlank();
 
@@ -99,7 +100,8 @@ public class TigerProxyRedirectSteps {
   /** Removes a previously added {@code /etc/hosts} redirect for {@code hostname}. */
   @Wenn("die Hostnamen-Umleitung für {string} im Container {string} wird aufgehoben")
   @When("the hostname redirect for {string} in container {string} is removed")
-  public void removeHostnameRedirect(String hostname, String container) {
+  public void removeHostnameRedirect(String hostname, String logicalContainer) {
+    String container = containerName(logicalContainer);
     removeHostsEntry(container, hostname);
     activeOverrides.removeIf(entry -> entry[0].equals(container) && entry[1].equals(hostname));
     log.info("Removed hostname redirect for '{}' in container '{}'.", hostname, container);
@@ -123,15 +125,7 @@ public class TigerProxyRedirectSteps {
     if (isContainerRunning()) {
       return;
     }
-    runDockerCommand(
-        List.of(
-            "docker",
-            "compose",
-            "-f",
-            resolveComposeFilePath(),
-            "up",
-            "-d",
-            DOCKER_TIGER_PROXY_B_SERVICE));
+    runDockerCommand(composeCommand("up", "-d", DOCKER_TIGER_PROXY_B_SERVICE));
     dockerTigerProxyBStartedByThisScenario = true;
     waitForDockerTigerProxyBHealthy();
     log.info("Started '{}' on demand for this scenario.", DOCKER_TIGER_PROXY_B_SERVICE);
@@ -143,14 +137,7 @@ public class TigerProxyRedirectSteps {
       return;
     }
     try {
-      runDockerCommand(
-          List.of(
-              "docker",
-              "compose",
-              "-f",
-              resolveComposeFilePath(),
-              "stop",
-              DOCKER_TIGER_PROXY_B_SERVICE));
+      runDockerCommand(composeCommand("stop", DOCKER_TIGER_PROXY_B_SERVICE));
       log.info("Stopped '{}' again after this scenario.", DOCKER_TIGER_PROXY_B_SERVICE);
     } finally {
       dockerTigerProxyBStartedByThisScenario = false;
@@ -159,7 +146,12 @@ public class TigerProxyRedirectSteps {
 
   private boolean isContainerRunning() {
     List<String> command =
-        List.of("docker", "inspect", "-f", "{{.State.Running}}", DOCKER_TIGER_PROXY_B_SERVICE);
+        List.of(
+            "docker",
+            "inspect",
+            "-f",
+            "{{.State.Running}}",
+            containerName(DOCKER_TIGER_PROXY_B_SERVICE));
     try {
       return Boolean.parseBoolean(runDockerCommand(command).trim());
     } catch (AssertionError e) {
@@ -167,15 +159,81 @@ public class TigerProxyRedirectSteps {
     }
   }
 
-  private String resolveComposeFilePath() {
+  private String resolveComposeDirectory() {
     String rootFolder = TigerGlobalConfiguration.resolvePlaceholders("${tiger.rootFolder|.}");
-    return rootFolder + "/infra/docker/compose-local.yaml";
+    return rootFolder + "/infra/docker";
+  }
+
+  /**
+   * Builds a {@code docker compose} command for {@code docker-tiger-proxy-b}. In the Jenkins stack
+   * ({@code COMPOSE_PROJECT_NAME} is set) the project name and the CI overlay {@code
+   * compose-ci-vsdm.yaml} are used as well. Otherwise the bind mount of the proxy configuration
+   * points to the agent pod instead of the Docker host, and the container would get neither the
+   * project prefix nor the dynamically assigned host ports.
+   */
+  private List<String> composeCommand(String... composeArguments) {
+    String directory = resolveComposeDirectory();
+    List<String> command = new ArrayList<>(List.of("docker", "compose"));
+    String projectName = System.getenv("COMPOSE_PROJECT_NAME");
+    boolean ciStack = projectName != null && !projectName.isBlank();
+    if (ciStack) {
+      command.addAll(List.of("-p", projectName));
+    }
+    command.addAll(List.of("-f", directory + "/compose-local.yaml"));
+    if (ciStack) {
+      command.addAll(List.of("-f", directory + "/compose-ci-vsdm.yaml"));
+      command.addAll(List.of("--env-file", directory + "/.env"));
+    }
+    command.addAll(List.of(composeArguments));
+    return command;
+  }
+
+  /**
+   * Resolves the real container name. Jenkins prefixes the containers with the compose project; the
+   * name is then passed as {@code zeta.containers.<serviceInCamelCase>}.
+   */
+  private String containerName(String service) {
+    StringBuilder camelCase = new StringBuilder();
+    boolean upperNext = false;
+    for (char c : service.toCharArray()) {
+      if (c == '-') {
+        upperNext = true;
+      } else {
+        camelCase.append(upperNext ? Character.toUpperCase(c) : c);
+        upperNext = false;
+      }
+    }
+    return TigerGlobalConfiguration.resolvePlaceholders(
+        "${zeta.containers." + camelCase + "|" + service + "}");
+  }
+
+  /**
+   * Host port of {@code docker-tiger-proxy-b}. Jenkins lets Docker assign a free port, therefore it
+   * is read from Docker first and falls back to the configured port.
+   */
+  private String resolveDockerTigerProxyBPort() {
+    try {
+      String output =
+          runDockerCommand(
+              List.of(
+                  "docker",
+                  "port",
+                  containerName(DOCKER_TIGER_PROXY_B_SERVICE),
+                  DOCKER_TIGER_PROXY_B_INTERNAL_PORT + "/tcp"));
+      String firstLine = output.lines().findFirst().orElse("").trim();
+      String port = firstLine.substring(firstLine.lastIndexOf(':') + 1);
+      if (port.matches("[0-9]+")) {
+        return port;
+      }
+    } catch (AssertionError e) {
+      log.debug("Could not read the published port of '{}'.", DOCKER_TIGER_PROXY_B_SERVICE, e);
+    }
+    return TigerGlobalConfiguration.resolvePlaceholders("${ports.remoteTigerProxyBAdminPort}");
   }
 
   /** Waits until docker-tiger-proxy-b's admin REST API responds. */
   private void waitForDockerTigerProxyBHealthy() {
-    String healthUrl =
-        TigerGlobalConfiguration.resolvePlaceholders(DOCKER_TIGER_PROXY_B_ADMIN_HEALTH_URL);
+    String host = TigerGlobalConfiguration.resolvePlaceholders("${ports.host}");
     try {
       Awaitility.await()
           .atMost(Duration.ofSeconds(60))
@@ -184,7 +242,9 @@ public class TigerProxyRedirectSteps {
           .until(
               () ->
                   restTemplate
-                      .getForEntity(healthUrl, String.class)
+                      .getForEntity(
+                          "http://" + host + ":" + resolveDockerTigerProxyBPort() + "/route",
+                          String.class)
                       .getStatusCode()
                       .is2xxSuccessful());
     } catch (ConditionTimeoutException e) {

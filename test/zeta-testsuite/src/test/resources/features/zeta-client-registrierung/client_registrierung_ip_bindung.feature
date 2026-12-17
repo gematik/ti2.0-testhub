@@ -14,11 +14,13 @@ Funktionalität: IP-Bindung des Access-Tokens an die Quell-IP des Token-Requests
     Gegeben sei TGR lösche aufgezeichnete Nachrichten
     Und TGR lösche alle default headers
     Und TGR setze den default header "If-None-Match" auf den Wert "0"
-    Und TGR setze lokale Variable "vsdmClientUrl" auf "http://127.0.0.1:${ports.vsdmClientPort}"
+    Und TGR setze lokale Variable "vsdmClientUrl" auf "http://${ports.host}:${ports.vsdmClientPort}"
     Und die Karte "smcb_private" ist in Slot 1 des Kartenterminals geladen
     Und die Karte "test/vsdm-testsuite/src/test/resources/data/cards/egkCardImage.xml" ist in Slot 2 des Kartenterminals geladen
     # VSD-Daten-Cache vor jedem Szenario leeren, damit immer ein neuer PEP-Aufruf stattfindet.
-    Und TGR sende eine leere DELETE Anfrage an "http://127.0.0.1:${ports.vsdmClientPort}/client/test/vsdmData"
+    Und TGR sende eine leere DELETE Anfrage an "${vsdmClientUrl}/client/test/vsdmData"
+    # Die 200-Antwort des DELETE würde sonst spätere "warte auf Nachricht ... 200"-Schritte sofort erfüllen.
+    Und TGR lösche aufgezeichnete Nachrichten
 
   @TCID:ZETA_TOKEN_IP_BINDING_DIFFERENT_SOURCE_IP_DENIED
   @STATUS:Spezifiziert
@@ -31,6 +33,8 @@ Funktionalität: IP-Bindung des Access-Tokens an die Quell-IP des Token-Requests
     # Stufe 1, stationärer Client der Rolle LEI (A_28827/A_28803).
     # Erster VSD-Read von IP A: stellt einen gültigen, an IP A gebundenen Access-Token sicher.
     Wenn TGR sende eine leere GET Anfrage an "${vsdmClientUrl}/client/vsdm/vsd?terminalId=0&egkSlotId=2&smcBSlotId=1&isFhirXml=false&profileVersion=1.1"
+    # Gezielt auf den ASL-Handshake warten: Die Nachrichten vom docker-tiger-proxy treffen asynchron ein.
+    Und TGR warte auf eine Nachricht, in der Knoten "$.path" mit "/ASL/.*" übereinstimmt
     Und TGR warte auf eine Nachricht, in der Knoten "$.responseCode" mit "(200|304)" übereinstimmt
     Dann TGR finde die letzte Anfrage mit dem Pfad "/ASL/.*"
     Und TGR prüfe aktuelle Antwort stimmt im Knoten "$.responseCode" überein mit "(?!401)(?!403)\d{3}"

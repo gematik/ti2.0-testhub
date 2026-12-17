@@ -13,8 +13,9 @@ Funktionalität: ZeTA Komponenten - lokaler Performance-Test
   Szenariogrundriss: <Komponente> - Durchsatz und Latenz
     Gegeben sei TGR lösche aufgezeichnete Nachrichten
     Wenn parallel 500 GET-Anfragen mit 20 Threads an "<URL>" gesendet werden
-    Dann war die Fehlerrate unter 1.0 Prozent
-    Und war der Durchsatz mindestens 50.0 Anfragen pro Sekunde
+    # Dezimalzahlen mit Komma, da Cucumber unter #language:de den Punkt als Tausendertrenner liest ("50.0" wäre 500).
+    Dann war die Fehlerrate unter 1,0 Prozent
+    Und war der Durchsatz mindestens 50,0 Anfragen pro Sekunde
     Und war die p95-Latenz unter 500 ms
 
     Beispiele:

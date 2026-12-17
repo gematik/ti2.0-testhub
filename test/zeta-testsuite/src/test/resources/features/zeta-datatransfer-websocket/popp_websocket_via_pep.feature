@@ -43,8 +43,7 @@ Funktionalität: PoPP WebSocket-Kommunikation über ZETA-PEP
       """
       {
         "communicationType": "contact-virtual",
-        "clientSessionId": "123456",
-        "virtualCard": "IMG_eGK_G21_TU_root6 1.xml"
+        "clientSessionId": "123456"
       }
       """
     Dann TGR finde die letzte Anfrage mit dem Pfad "/token"

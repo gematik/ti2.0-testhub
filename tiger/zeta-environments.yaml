@@ -27,6 +27,8 @@
 #     vsdm-tu-aoks = VSDM 2.0 Fachdienst TU bei AOK Systems (vsdm-tu.apimisc.de)
 #     vsdm-ru-aoks = VSDM 2.0 Fachdienst RU bei AOK Systems (vsdm-ru.apimisc.de)
 #     custom      = Ad-hoc-Ziel, nur zusammen mit -Dzeta.server.domain=...
+#     <kasse>-<tu|ru>-<ptg|rise> = Jenkins-Setups (tk, arvato, aoks, bitmarck), siehe
+#                   Parameter `Test Setup` in jenkinsfiles/Zeta-Tests.jenkinsfile
 #
 #  Ausser `local` traegt kein Block einen Stufennamen. Wer -Denv=ru-dev oder
 #  -Denv=tu setzt und die ZETA-Suite laufen lässt, muss deshalb zusätzlich
@@ -123,6 +125,73 @@ zeta:
       poppTokenGeneratorUrl: "${zeta.environments.vsdm-ru-arvato.poppTokenGeneratorUrl}"
       tlsHost: "${zeta.environments.vsdm-ru-arvato.tlsHost}"
       # pepUrl: siehe zeta.server.pep.url-Fallback (identisch zu domain).
+
+    # ---- Jenkins-Setups (Parameter `Test Setup` in Zeta-Tests.jenkinsfile) ----
+    # Der Blockname entspricht exakt dem Setup-Namen, weil die Pipeline ihn
+    # unverändert als -Dzeta.env übergibt. Die Domain ist dieselbe wie
+    # VSDM_RESOURCE_SERVER_URL in infra/docker/env-private/<kasse>/.<setup>.env;
+    # ptg/rise unterscheiden sich nur in der PoPP-Token-Quelle der VSDM-Suite,
+    # nicht im ZETA-Ziel. TU: PoPP-TU-Defaults, RU: PoPP-Referenzumgebung.
+    tk-tu-ptg:
+      domain: "https://vsdm-test.tk.de"
+      tlsHost: "${zeta.environments.vsdm-tu-tk.tlsHost}"
+    tk-tu-rise:
+      domain: "${zeta.environments.tk-tu-ptg.domain}"
+      poppTokenGeneratorUrl: "${zeta.environments.tk-tu-ptg.poppTokenGeneratorUrl|${zeta.common.poppTokenGeneratorUrl}}"
+      tlsHost: "${zeta.environments.tk-tu-ptg.tlsHost}"
+    tk-ru-ptg:
+      domain: "https://vsdm-ref.tk.de"
+      poppTokenGeneratorUrl: "${zeta.environments.vsdm-ru-arvato.poppTokenGeneratorUrl}"
+      tlsHost: "${zeta.environments.vsdm-ru-arvato.tlsHost}"
+    tk-ru-rise:
+      domain: "${zeta.environments.tk-ru-ptg.domain}"
+      poppTokenGeneratorUrl: "${zeta.environments.tk-ru-ptg.poppTokenGeneratorUrl|${zeta.common.poppTokenGeneratorUrl}}"
+      tlsHost: "${zeta.environments.tk-ru-ptg.tlsHost}"
+    arvato-tu-ptg:
+      domain: "https://dienst.vsdd2.tu.service-ti.de"
+      tlsHost: "${zeta.environments.vsdm-tu-tk.tlsHost}"
+    arvato-tu-rise:
+      domain: "${zeta.environments.arvato-tu-ptg.domain}"
+      poppTokenGeneratorUrl: "${zeta.environments.arvato-tu-ptg.poppTokenGeneratorUrl|${zeta.common.poppTokenGeneratorUrl}}"
+      tlsHost: "${zeta.environments.arvato-tu-ptg.tlsHost}"
+    arvato-ru-ptg:
+      domain: "https://dienst.vsdd2.ru.service-ti.de"
+      poppTokenGeneratorUrl: "${zeta.environments.vsdm-ru-arvato.poppTokenGeneratorUrl}"
+      tlsHost: "${zeta.environments.vsdm-ru-arvato.tlsHost}"
+    arvato-ru-rise:
+      domain: "${zeta.environments.arvato-ru-ptg.domain}"
+      poppTokenGeneratorUrl: "${zeta.environments.arvato-ru-ptg.poppTokenGeneratorUrl|${zeta.common.poppTokenGeneratorUrl}}"
+      tlsHost: "${zeta.environments.arvato-ru-ptg.tlsHost}"
+    aoks-tu-ptg:
+      domain: "https://vsdm-tu.apimisc.de"
+      tlsHost: "${zeta.environments.vsdm-tu-tk.tlsHost}"
+    aoks-tu-rise:
+      domain: "${zeta.environments.aoks-tu-ptg.domain}"
+      poppTokenGeneratorUrl: "${zeta.environments.aoks-tu-ptg.poppTokenGeneratorUrl|${zeta.common.poppTokenGeneratorUrl}}"
+      tlsHost: "${zeta.environments.aoks-tu-ptg.tlsHost}"
+    aoks-ru-ptg:
+      domain: "https://vsdm-ru.apimisc.de"
+      poppTokenGeneratorUrl: "${zeta.environments.vsdm-ru-arvato.poppTokenGeneratorUrl}"
+      tlsHost: "${zeta.environments.vsdm-ru-arvato.tlsHost}"
+    aoks-ru-rise:
+      domain: "${zeta.environments.aoks-ru-ptg.domain}"
+      poppTokenGeneratorUrl: "${zeta.environments.aoks-ru-ptg.poppTokenGeneratorUrl|${zeta.common.poppTokenGeneratorUrl}}"
+      tlsHost: "${zeta.environments.aoks-ru-ptg.tlsHost}"
+    bitmarck-tu-ptg:
+      domain: "https://fd.tu.vsdm-bm.de"
+      tlsHost: "${zeta.environments.vsdm-tu-tk.tlsHost}"
+    bitmarck-tu-rise:
+      domain: "${zeta.environments.bitmarck-tu-ptg.domain}"
+      poppTokenGeneratorUrl: "${zeta.environments.bitmarck-tu-ptg.poppTokenGeneratorUrl|${zeta.common.poppTokenGeneratorUrl}}"
+      tlsHost: "${zeta.environments.bitmarck-tu-ptg.tlsHost}"
+    bitmarck-ru-ptg:
+      domain: "https://fd.ru.vsdm-bm.de"
+      poppTokenGeneratorUrl: "${zeta.environments.vsdm-ru-arvato.poppTokenGeneratorUrl}"
+      tlsHost: "${zeta.environments.vsdm-ru-arvato.tlsHost}"
+    bitmarck-ru-rise:
+      domain: "${zeta.environments.bitmarck-ru-ptg.domain}"
+      poppTokenGeneratorUrl: "${zeta.environments.bitmarck-ru-ptg.poppTokenGeneratorUrl|${zeta.common.poppTokenGeneratorUrl}}"
+      tlsHost: "${zeta.environments.bitmarck-ru-ptg.tlsHost}"
 
   # ---- Abgeleitete Werte ---------------------------------------------------
   # Lookup-Kette: `zeta.env` (Blockname) vor `env` (globale Stufe), sonst
